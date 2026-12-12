@@ -3,7 +3,7 @@
 # checkout (default: the sibling ../RawCull). Read only; changes nothing.
 #   same     identical to RawCull
 #   changed  differs: adapted here on purpose (see README) or RawCull moved on
-#   missing  no longer exists in RawCull
+#   missing  not in RawCull: moved here (see CLEANUP.md) or new in RawCull-test
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 rawcull=${1:-"$here/../RawCull"}

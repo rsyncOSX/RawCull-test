@@ -16,8 +16,9 @@ RELEASE_SAM3 ?= $(RELEASE_MODELS)/SAM3
 RELEASE_CLIP ?= $(RELEASE_MODELS)/CLIP-DataComp
 RELEASE_TEST_DERIVED_DATA ?= $(PWD)/build/ReleaseTests
 INPUT_PROBE_OUTPUT ?= /tmp/rawcull-combined-input-probe
+EYESTATE_OUTPUT ?= /tmp/rawcull-eye-state
 
-.PHONY: test build newfeatures-test test-scripts check-drift models \
+.PHONY: test build newfeatures-test eyestatetest test-scripts check-drift models \
 	combinedinputstest releasesharpnesstest releaseafcomparison \
 	combinedreviewtest combinedselectiontest combined-review catalog-performance
 
@@ -30,6 +31,14 @@ build:
 
 newfeatures-test:
 	swift test --filter NewFeaturesTests
+
+# Eye state on real photos (NewFeatures). Needs ARW files with people in RELEASE_CATALOG.
+# Writes eye-state-report.json and eye-state-labels.csv to EYESTATE_OUTPUT.
+eyestatetest:
+	TEST_RUNNER_RAWCULL_NEWFEATURE_EYESTATE_RUN=1 \
+	TEST_RUNNER_RAWCULL_NEWFEATURE_EYESTATE_DIRECTORY="$(RELEASE_CATALOG)" \
+	TEST_RUNNER_RAWCULL_NEWFEATURE_EYESTATE_OUTPUT="$(EYESTATE_OUTPUT)" \
+	$(XCODE_TEST) -configuration Debug -only-testing:NewFeaturesTests/EyeStateRealPhotoTests
 
 # Script tests (temporary fixtures and mocked xcodebuild; no photos or models needed).
 # The explicit Test*.py pattern matters: unittest's default test*.py misses these files.

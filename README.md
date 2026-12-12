@@ -50,6 +50,7 @@ Checks the installed bundles under `~/ModelAssets/Release/Models`.
 | `make combined-review CATALOG=/path REVIEW_ARGS='--output /tmp/x'` | `Scripts/RunCombinedReviewSix.py` |
 | `make catalog-performance CATALOG=/path PERF_ARGS='--output /tmp/x'` | `Scripts/RunCatalogPerformance.py` |
 | `make test-scripts` | The 9 script tests: mocked xcodebuild and temporary fixtures, no photos or models. The OpenCV crop test skips unless `cv2` and `numpy` are installed: `make test-scripts PYTHON=/path/to/python3` |
+| `make eyestatetest RELEASE_CATALOG=/path` | Eye state for every face in a catalog of ARW files with people; writes a report and a labeling sheet. See [Docs/Features/EyeState.md](Docs/Features/EyeState.md) |
 | `make check-drift` | Lists which copied files differ from `../RawCull` |
 
 [Docs/ReleaseTests.md](Docs/ReleaseTests.md) explains the release-test commands in detail:

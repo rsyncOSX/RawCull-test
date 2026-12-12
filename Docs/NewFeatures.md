@@ -4,6 +4,12 @@
 and ready to move into the app. Example: eye state (open, closed or unknown) for each
 detected face, shown on the face strip and used by People Ranking.
 
+## Features in progress
+
+| Feature | Status | Plan, runbook and hook-up into RawCull |
+|---|---|---|
+| Eye state per detected face, on the face strip and in People Ranking | Implemented; thresholds need calibration on real photos | [Docs/Features/EyeState.md](Features/EyeState.md) |
+
 ## Rules
 
 - **One folder per feature**, e.g. `Sources/NewFeatures/EyeState/` and
