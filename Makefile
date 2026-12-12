@@ -1,0 +1,97 @@
+# RawCull-test: performance, installed-AI-model and new-feature tests.
+# Targets mirror RawCull's Makefile; the Swift package scheme replaces RawCull.xcodeproj.
+
+PYTHON ?= python3
+SCHEME = RawCull-test-Package
+DESTINATION = platform=macOS,arch=arm64
+XCODE_TEST = xcodebuild test -scheme $(SCHEME) -destination '$(DESTINATION)' \
+	-onlyUsePackageVersionsFromResolvedFile -enableCodeCoverage NO -parallel-testing-enabled NO
+# Release builds need testability for @testable import RawCull.
+XCODE_RELEASE_TEST = $(XCODE_TEST) -configuration Release ENABLE_TESTABILITY=YES
+
+RELEASE_CATALOG ?= $(HOME)/Downloads
+RELEASE_MODELS ?= $(HOME)/ModelAssets/Release/Models
+RELEASE_QWEN ?= $(RELEASE_MODELS)/Qwen/qwen3_vl_2b
+RELEASE_SAM3 ?= $(RELEASE_MODELS)/SAM3
+RELEASE_CLIP ?= $(RELEASE_MODELS)/CLIP-DataComp
+RELEASE_TEST_DERIVED_DATA ?= $(PWD)/build/ReleaseTests
+INPUT_PROBE_OUTPUT ?= /tmp/rawcull-combined-input-probe
+
+.PHONY: test build newfeatures-test check-drift models \
+	combinedinputstest releasesharpnesstest releaseafcomparison \
+	combinedreviewtest combinedselectiontest combined-review catalog-performance
+
+# Fast tests: everything that needs no photos or models (opt-in tests are skipped).
+test:
+	swift test
+
+build:
+	swift build --build-tests
+
+newfeatures-test:
+	swift test --filter NewFeaturesTests
+
+# Which copied files differ from the sibling RawCull checkout.
+check-drift:
+	sh Scripts/CheckRawCullDrift.sh
+
+# Lists the installed model bundles the runners default to.
+models:
+	@for m in "$(RELEASE_QWEN)" "$(RELEASE_SAM3)" "$(RELEASE_CLIP)"; do \
+		if [ -d "$$m" ]; then echo "ok       $$m"; else echo "missing  $$m"; fi; done
+
+# ---- Installed AI models ----------------------------------------------------
+
+# Qwen/CLIP input-contract probes against the installed models (Debug for @testable deps).
+combinedinputstest:
+	TEST_RUNNER_RAWCULL_INPUT_PROBE_RUN=1 \
+	TEST_RUNNER_RAWCULL_INPUT_PROBE_MODELS="$(RELEASE_MODELS)" \
+	TEST_RUNNER_RAWCULL_INPUT_PROBE_OUTPUT="$(INPUT_PROBE_OUTPUT)" \
+	TEST_RUNNER_RAWCULL_INPUT_PROBE_REPOSITORY="$(PWD)" \
+	$(XCODE_TEST) -configuration Debug \
+		-only-testing:RawCullReleaseTests/CombinedReviewInputProbe
+
+# Sharpness comparisons on RELEASE_CATALOG, without loading Qwen or SAM 3.
+releasesharpnesstest:
+	TEST_RUNNER_RAWCULL_RELEASE_SHARPNESS_RUN=1 \
+	TEST_RUNNER_RAWCULL_RELEASE_DIRECTORY="$(RELEASE_CATALOG)" \
+	$(XCODE_RELEASE_TEST) -only-testing:RawCullReleaseTests/ReleaseSharpnessTest \
+		-derivedDataPath "$(RELEASE_TEST_DERIVED_DATA)"
+
+releaseafcomparison:
+	TEST_RUNNER_RAWCULL_AF_COMPARISON_RUN=1 \
+	TEST_RUNNER_RAWCULL_RELEASE_DIRECTORY="$(RELEASE_CATALOG)" \
+	$(XCODE_RELEASE_TEST) -only-testing:RawCullReleaseTests/ReleaseSharpnessTest \
+		-derivedDataPath "$(RELEASE_TEST_DERIVED_DATA)"
+
+# Single image Combined Review: make combinedreviewtest IMAGE=/path/to/photo.ARW
+combinedreviewtest:
+	@test -n "$(IMAGE)" || (echo 'Set IMAGE to a photo file'; exit 1)
+	TEST_RUNNER_RAWCULL_COMBINED_REVIEW_RUN=1 \
+	TEST_RUNNER_RAWCULL_COMBINED_REVIEW_IMAGE="$(IMAGE)" \
+	TEST_RUNNER_RAWCULL_COMBINED_REVIEW_QWEN="$(RELEASE_QWEN)" \
+	TEST_RUNNER_RAWCULL_COMBINED_REVIEW_SAM3="$(RELEASE_SAM3)" \
+	TEST_RUNNER_RAWCULL_COMBINED_REVIEW_CLIP="$(RELEASE_CLIP)" \
+	$(XCODE_TEST) -only-testing:RawCullTests/CombinedReviewRealModelTests
+
+# Six-ARW source/crop probe and bounded selection comparison (Qwen only).
+combinedselectiontest:
+	TEST_RUNNER_RAWCULL_COMBINED_SELECTION_RUN=1 \
+	TEST_RUNNER_RAWCULL_COMBINED_SELECTION_DIRECTORY="$(RELEASE_CATALOG)" \
+	TEST_RUNNER_RAWCULL_COMBINED_REVIEW_QWEN="$(RELEASE_QWEN)" \
+	$(XCODE_TEST) -only-testing:RawCullTests/CombinedReviewRealModelTests
+
+# Full Combined Review regression: make combined-review CATALOG=/path REVIEW_ARGS='--output /tmp/x'
+REVIEW_ARGS ?=
+combined-review:
+	@test -n "$(CATALOG)" || (echo 'Set CATALOG to a folder containing ARW files'; exit 1)
+	$(PYTHON) -B Scripts/RunCombinedReviewSix.py --directory "$(CATALOG)" --models "$(RELEASE_MODELS)" $(REVIEW_ARGS)
+
+# ---- Performance ------------------------------------------------------------
+
+# Example: make catalog-performance CATALOG="/Volumes/Photos/Catalog" PERF_ARGS='--output /tmp/rawcull-before'
+CATALOG ?=
+PERF_ARGS ?=
+catalog-performance:
+	@test -n "$(CATALOG)" || (echo 'Set CATALOG to a folder containing ARW files'; exit 1)
+	$(PYTHON) -B Scripts/RunCatalogPerformance.py "$(CATALOG)" $(PERF_ARGS)
