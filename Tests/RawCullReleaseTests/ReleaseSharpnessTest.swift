@@ -200,8 +200,9 @@ extension ReleaseSharpnessTest {
         try #require(!files.isEmpty)
         let output = run.directory.appendingPathComponent("AF-Comparison-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        // RawCull-test: this file is under Tests/RawCullReleaseTests; the pins are at the package root.
         let pins = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("RawCull.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved")
+            .deletingLastPathComponent().appendingPathComponent("Package.resolved")
         try Data(contentsOf: pins).write(to: output.appendingPathComponent("Package.resolved"))
         let scenario = ReleaseSharpnessScenario(photoType: .birdsWildlife)
         let analyzer = PhotoAnalyzer()
