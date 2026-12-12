@@ -75,8 +75,9 @@ Everything below now lives in RawCull-test, where it has been verified on a fres
 
 ## Before deleting anything: move the script tests
 
-RawCull's `make test-scripts` covers several of the scripts that are leaving. RawCull-test
-doesn't have these tests yet:
+RawCull's `make test-scripts` covers several of the scripts that are leaving. **Steps 1–3
+are done:** these tests were copied from RawCull `version-3.5.4`, and RawCull-test's
+`make test-scripts` passes all 40 (1 skipped: the OpenCV crop test).
 
 | Test | Tests |
 |---|---|
@@ -90,13 +91,10 @@ doesn't have these tests yet:
 | `TestCompareAFSharpness.py` | `CompareAFSharpness.py` |
 | `TestRunnerPrivacy.py` | `RunCombinedReviewSix.py` (output permissions) |
 
-1. Copy them into RawCull-test `Scripts/`. Add a `test-scripts` target there that runs
-   `$(PYTHON) -B -m unittest discover -s Scripts -p 'Test*.py' -v`.
-2. Fix what the adaptations changed. `TestRunCatalogPerformance.py` and
-   `TestRunCombinedReviewSix.py` check the xcodebuild command; it now uses
-   `-scheme RawCull-test-Package` with no `-project` or `-testPlan`. The catalog tests may also
-   expect the removed `navigation.*` phases.
-3. Run `make test-scripts` green in RawCull-test.
+1. ✅ Copied into RawCull-test `Scripts/`, with a `test-scripts` Makefile target.
+2. ✅ Only `TestRunCatalogPerformance.py` needed a change: it now expects the package scheme.
+   The other 8 pass unchanged; none of them depended on the removed `navigation.*` phases.
+3. ✅ `make test-scripts` passes in RawCull-test.
 4. Copy `RawCullReleaseTests/README.md` to RawCull-test as `Docs/ReleaseTests.md`, and
    change its `make` and `xcodebuild` commands to RawCull-test's Makefile targets.
    The README in RawCull-test already lists these targets, but this file has the details:

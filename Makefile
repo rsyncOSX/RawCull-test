@@ -17,7 +17,7 @@ RELEASE_CLIP ?= $(RELEASE_MODELS)/CLIP-DataComp
 RELEASE_TEST_DERIVED_DATA ?= $(PWD)/build/ReleaseTests
 INPUT_PROBE_OUTPUT ?= /tmp/rawcull-combined-input-probe
 
-.PHONY: test build newfeatures-test check-drift models \
+.PHONY: test build newfeatures-test test-scripts check-drift models \
 	combinedinputstest releasesharpnesstest releaseafcomparison \
 	combinedreviewtest combinedselectiontest combined-review catalog-performance
 
@@ -30,6 +30,11 @@ build:
 
 newfeatures-test:
 	swift test --filter NewFeaturesTests
+
+# Script tests (temporary fixtures and mocked xcodebuild; no photos or models needed).
+# The explicit Test*.py pattern matters: unittest's default test*.py misses these files.
+test-scripts:
+	$(PYTHON) -B -m unittest discover -s Scripts -p 'Test*.py' -v
 
 # Which copied files differ from the sibling RawCull checkout.
 check-drift:
