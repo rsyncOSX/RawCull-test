@@ -95,10 +95,8 @@ are done:** these tests were copied from RawCull `version-3.5.4`, and RawCull-te
 2. ✅ Only `TestRunCatalogPerformance.py` needed a change: it now expects the package scheme.
    The other 8 pass unchanged; none of them depended on the removed `navigation.*` phases.
 3. ✅ `make test-scripts` passes in RawCull-test.
-4. Copy `RawCullReleaseTests/README.md` to RawCull-test as `Docs/ReleaseTests.md`, and
-   change its `make` and `xcodebuild` commands to RawCull-test's Makefile targets.
-   The README in RawCull-test already lists these targets, but this file has the details:
-   model defaults, report contents and the Downloads permission notes.
+4. ✅ Copied `RawCullReleaseTests/README.md` (`version-3.5.4`) to RawCull-test as
+   `Docs/ReleaseTests.md`, with its commands changed to RawCull-test's Makefile targets.
 5. Push RawCull-test.
 
 If you delete the scripts in RawCull first, these tests fail on import there and the

@@ -18,7 +18,7 @@ tests need: 66 of RawCull's 345 source files.
 | `Sources/RawCull` | Copies of RawCull production files under their original relative paths (`RawCull/X.swift` → `Sources/RawCull/X.swift`). They're byte-identical except `BurstCloseUpIdentity.swift`, an excerpt. |
 | `Sources/NewFeatures` | Features under development, using the same compiler settings as the app. |
 | `Tests/RawCullTests` | `CombinedReviewRealModelTests` (Qwen, SAM 3, CLIP) and the People Ranking suite. |
-| `Tests/RawCullReleaseTests` | Release sharpness and AF comparison, plus the Combined Review input-contract probes. |
+| `Tests/RawCullReleaseTests` | Release sharpness and AF comparison, plus the Combined Review input-contract probes. Details in [Docs/ReleaseTests.md](Docs/ReleaseTests.md). |
 | `Tests/RawCullPerformanceTests` | Real ARW catalog benchmark. |
 | `Tests/NewFeaturesTests` | Tests for staged features. |
 | `Scripts` | The performance, AI-model and people runners and analyzers, copied from RawCull's `Scripts`. |
@@ -51,6 +51,10 @@ Checks the installed bundles under `~/ModelAssets/Release/Models`.
 | `make catalog-performance CATALOG=/path PERF_ARGS='--output /tmp/x'` | `Scripts/RunCatalogPerformance.py` |
 | `make test-scripts` | The 9 script tests: mocked xcodebuild and temporary fixtures, no photos or models. The OpenCV crop test skips unless `cv2` and `numpy` are installed: `make test-scripts PYTHON=/path/to/python3` |
 | `make check-drift` | Lists which copied files differ from `../RawCull` |
+
+[Docs/ReleaseTests.md](Docs/ReleaseTests.md) explains the release-test commands in detail:
+the 11 sharpness scenarios, the report contents, the input-probe outputs and the AF
+comparison workflow.
 
 To use other model locations, set `RELEASE_MODELS`, or `RELEASE_QWEN`, `RELEASE_SAM3`
 and `RELEASE_CLIP` individually. The analyzers (`AnalyzeGridPreparation.py`,
