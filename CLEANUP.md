@@ -6,6 +6,18 @@ order to do it in. It changes nothing by itself. Do the cleanup on a branch in R
 
 Inventory as of RawCull 3.5.3 (build 480) and RawCull-test `dcfe932`.
 
+## Where a test belongs
+
+- **Needs real data** (real photos or the installed AI models): RawCull-test.
+- **Synthetic** (generated images, fixtures, temporary files, mocks): RawCull.
+- **Tests stay with the code they test.** Synthetic tests of code that lives only in
+  RawCull-test stay here: the script tests (`make test-scripts`), the catalog report
+  tests and the eye-state tests on saved measurements.
+- **Placement doesn't depend on speed.** In RawCull, a synthetic test that gets slow goes
+  into `make test-performance`, not the smoke tests, so `make release-check` stays fast.
+  The two tests there now, the data-race stress test and the Vision indexing benchmark,
+  are synthetic and stay in RawCull.
+
 ## What stays in RawCull
 
 These are the release pipeline, repository checks, and tests that belong to the app.
