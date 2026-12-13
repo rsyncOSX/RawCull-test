@@ -59,9 +59,10 @@ RawCull without changes:
 | `EyeAwarePeopleRanking.swift` | The People Ranking adjustment |
 | `EyeStateBadge.swift` | The face-strip badge (SwiftUI) |
 
-Tests: `Tests/NewFeaturesTests/EyeState/`. They cover geometry, thresholds, the per-face
-policy, coordinate conversion, the Vision pass on an image without faces, the cache,
-the ranking adjustment, the badge presentation, and an opt-in run on real photos.
+Tests: `Tests/NewFeaturesTests/EyeState/`. They cover geometry, thresholds, accuracy on the
+labeled sheet (no photos needed), the per-face policy, coordinate conversion, the Vision pass
+on an image without faces, the cache, the ranking adjustment, the badge presentation, and an
+opt-in run on real photos.
 
 ## Testing on real photos
 
@@ -104,6 +105,12 @@ left unlabeled. Per face, against the labels:
 
 Calling an open face closed is the costly mistake, since People Ranking moves that frame last;
 version 2 cuts it from 3 faces to 1 and decides 8 more open faces.
+
+The labeled sheet is kept in `Tests/Fixtures/EyeState/eye-state-labels-2026-12-13.csv`
+(measurements and labels only, no images). `EyeStateCalibrationTests` reclassifies it with the
+current thresholds on every `make test`, and fails if open faces called closed rise above 1,
+closed faces caught fall below 9, or open faces decided fall below 44. To recalibrate, label a
+new run, add its sheet next to this one, and update the floors and this table together.
 
 ## Moving it into RawCull
 

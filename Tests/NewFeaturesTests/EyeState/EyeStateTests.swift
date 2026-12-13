@@ -84,11 +84,15 @@ struct EyeStateClassificationTests {
     }
 
     @Test func `apertures fall into closed, ambiguous and open bands`() {
-        #expect(thresholds.classify(aperture: 0.08, widthPixels: 20, yawRadians: 0).state == .closed)
-        #expect(thresholds.classify(aperture: 0.129, widthPixels: 20, yawRadians: 0).state == .closed)
-        let ambiguous = thresholds.classify(aperture: 0.15, widthPixels: 20, yawRadians: 0)
+        // Relative to the thresholds, so recalibrating doesn't mean editing this test.
+        let (closedBelow, openAtOrAbove) = (thresholds.closedBelow, thresholds.openAtOrAbove)
+        #expect(closedBelow < openAtOrAbove, "The unknown band must not be empty")
+        #expect(thresholds.classify(aperture: 0, widthPixels: 20, yawRadians: 0).state == .closed)
+        #expect(thresholds.classify(aperture: closedBelow - 0.001, widthPixels: 20, yawRadians: 0).state == .closed)
+        let ambiguous = thresholds.classify(aperture: closedBelow, widthPixels: 20, yawRadians: 0)
         #expect(ambiguous.state == .unknown && ambiguous.reason == .ambiguousAperture)
-        #expect(thresholds.classify(aperture: 0.17, widthPixels: 20, yawRadians: 0).state == .open)
+        #expect(thresholds.classify(aperture: (closedBelow + openAtOrAbove) / 2, widthPixels: 20, yawRadians: 0).reason == .ambiguousAperture)
+        #expect(thresholds.classify(aperture: openAtOrAbove, widthPixels: 20, yawRadians: 0).state == .open)
         #expect(thresholds.classify(aperture: 0.35, widthPixels: 20, yawRadians: nil).state == .open)
     }
 
