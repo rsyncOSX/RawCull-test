@@ -1,7 +1,7 @@
 # Feature: eye state per detected face
 
-Status: **implemented in RawCull-test, ready for testing on real photos.** The thresholds
-are an uncalibrated first guess; tomorrow's testing exists to calibrate them.
+Status: **implemented in RawCull-test, first calibration done.** Thresholds version 2 come
+from 150 labeled eyes in 62 ARW files (see Calibration below).
 
 ## Goal
 
@@ -25,15 +25,15 @@ and a detail score, but no landmarks. The feature adds one Vision pass per frame
    its width in pixels. The contour's extent perpendicular to that axis, divided by the width,
    is the **aperture**. This is the measure from `Scripts/PeopleAssessmentPilot.swift`, and it
    doesn't depend on head roll or face size.
-3. **Per-eye classification** (`EyeStateThresholds`, version 1):
+3. **Per-eye classification** (`EyeStateThresholds`, version 2):
 
    | Condition | State | Reason |
    |---|---|---|
    | No landmarks, or the eye contour has fewer than 4 points | unknown | `noLandmarks`, `eyeNotFound` |
    | Head turned more than 0.6 rad (about 34°) | unknown | `faceTurned` |
    | Eye narrower than 8 px | unknown | `eyeTooSmall` |
-   | Aperture below 0.15 | **closed** | |
-   | Aperture 0.22 or more | **open** | |
+   | Aperture below 0.13 | **closed** | |
+   | Aperture 0.17 or more | **open** | |
    | In between | unknown | `ambiguousAperture` |
 
 4. **Per-face state:** closed if either eye is closed; otherwise open if either eye is open;
@@ -65,8 +65,11 @@ the ranking adjustment, the badge presentation, and an opt-in run on real photos
 
 ## Testing on real photos
 
-You need a folder of ARW files **with people in them**. The test catalog in Downloads has
-deer, so it will report no faces.
+You need a folder of raw files **with people in them**. The run reads ARW, NEF, CR2, CR3,
+RAF, DNG, ORF and RW2. Sony and Nikon previews come from RawCull's maker-note parsers; the
+other formats use the loader's ImageIO embedded-preview fallback, which is enough for eye
+state because it only measures the decoded preview. RawCull itself culls ARW and NEF, so
+other brands are a source of test faces, not a supported catalog.
 
 ```bash
 make eyestatetest RELEASE_CATALOG=/path/to/people-photos
@@ -88,6 +91,20 @@ To calibrate:
    aperture cut that separates your labels best. Put better values in
    `EyeStateThresholds.initial` and bump its `version`, which also invalidates cached results.
 
+## Calibration
+
+Version 2 was set on 2026-12-13 from `make eyestatetest` on 62 ARW files in Downloads: 107 faces,
+214 eyes, 150 labeled (37 closed). Eyes behind sunglasses, hidden in profile, or too blurry were
+left unlabeled. Per face, against the labels:
+
+| Thresholds (closed below / open from) | closed → closed | closed → open | open → closed | open → open | unknown |
+|---|---|---|---|---|---|
+| 0.15 / 0.22 (version 1) | 10 | 4 | 3 | 36 | 22 |
+| **0.13 / 0.17 (version 2)** | 9 | 5 | 1 | 44 | 16 |
+
+Calling an open face closed is the costly mistake, since People Ranking moves that frame last;
+version 2 cuts it from 3 faces to 1 and decides 8 more open faces.
+
 ## Moving it into RawCull
 
 1. Copy `Sources/NewFeatures/EyeState/` to `RawCull/Intelligence/EyeState/`, and the tests to
@@ -108,7 +125,12 @@ To calibrate:
 
 ## Open questions
 
-- **Thresholds:** 0.15 and 0.22 are guesses until they're checked against labeled photos.
+- **Thresholds:** 0.13 and 0.17 rest on one labeling pass by Claude from face crops, with
+  37 closed eyes. Check the labels and add photos with real blinks before trusting them further.
+- **Closed eyes read as open:** eyes closed while looking down or laughing sometimes get an
+  open-looking contour from Vision (apertures 0.28–0.35). No aperture threshold catches these.
+- **No yaw:** Vision returned no yaw for any face, so the `faceTurned` rule never fires and
+  profiles or bowed heads get readings from eyes that aren't visible.
 - **One eye closed:** treated as closed (a wink or a half blink is usually a reject).
   Change `EyeStatePolicy.combine` if you'd rather call it unknown.
 - **Squinting and smiles** narrow the eyes and can land in the ambiguous band. Labeling

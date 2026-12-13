@@ -32,7 +32,7 @@ build:
 newfeatures-test:
 	swift test --filter NewFeaturesTests
 
-# Eye state on real photos (NewFeatures). Needs ARW files with people in RELEASE_CATALOG.
+# Eye state on real photos (NewFeatures). Needs raw files (ARW, NEF, CR2, CR3, ...) with people in RELEASE_CATALOG.
 # Writes eye-state-report.json and eye-state-labels.csv to EYESTATE_OUTPUT.
 eyestatetest:
 	TEST_RUNNER_RAWCULL_NEWFEATURE_EYESTATE_RUN=1 \

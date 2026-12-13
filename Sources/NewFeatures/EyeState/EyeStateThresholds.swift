@@ -3,11 +3,13 @@ import Foundation
 /// Versioned classification limits. Results and cache records carry the full value,
 /// so changing any limit (and the version) makes earlier results incompatible.
 nonisolated struct EyeStateThresholds: Codable, Equatable, Sendable {
-    /// Uncalibrated first guess. Calibrate with Scripts/EvaluateEyeState.py on labeled photos.
+    /// Version 2, from 150 labeled eyes in 62 ARW files (2026-12-13). Version 1 (0.15 / 0.22)
+    /// left more open faces unknown and called three open faces closed. Recalibrate with
+    /// Scripts/EvaluateEyeState.py on labeled photos.
     static let initial = EyeStateThresholds(
-        version: 1,
-        closedBelow: 0.15,
-        openAtOrAbove: 0.22,
+        version: 2,
+        closedBelow: 0.13,
+        openAtOrAbove: 0.17,
         minimumEyeWidthPixels: 8,
         maximumYawRadians: 0.6,
     )

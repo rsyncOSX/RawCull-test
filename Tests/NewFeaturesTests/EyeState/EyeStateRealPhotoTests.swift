@@ -15,8 +15,8 @@ struct EyeStateRealPhotoTests {
         let catalog = try URL(fileURLWithPath: #require(environment["RAWCULL_NEWFEATURE_EYESTATE_DIRECTORY"]), isDirectory: true)
         let output = try URL(fileURLWithPath: #require(environment["RAWCULL_NEWFEATURE_EYESTATE_OUTPUT"]), isDirectory: true)
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-        let files = try Self.arwFiles(in: catalog)
-        try #require(!files.isEmpty, "No ARW files directly in \(catalog.path)")
+        let files = try Self.rawFiles(in: catalog)
+        try #require(!files.isEmpty, "No raw files (\(Self.rawExtensions.sorted().joined(separator: ", "))) directly in \(catalog.path)")
 
         let faceAnalyzer = FaceEvidenceAnalyzer()
         // RawCull's face loader decodes this exact preview before detecting faces.
@@ -71,9 +71,13 @@ struct EyeStateRealPhotoTests {
         #expect(report.files.allSatisfy { $0.error == nil }, "Some files failed; see eye-state-report.json")
     }
 
-    static func arwFiles(in directory: URL) throws -> [URL] {
+    /// Sony and Nikon use RawCull's maker-note preview parsers; the other formats use the
+    /// loader's ImageIO embedded-preview fallback. Eye state only needs the decoded preview.
+    static let rawExtensions: Set<String> = ["arw", "nef", "cr2", "cr3", "raf", "dng", "orf", "rw2"]
+
+    static func rawFiles(in directory: URL) throws -> [URL] {
         try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.isRegularFileKey], options: .skipsHiddenFiles)
-            .filter { $0.pathExtension.lowercased() == "arw" && (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }
+            .filter { rawExtensions.contains($0.pathExtension.lowercased()) && (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
 

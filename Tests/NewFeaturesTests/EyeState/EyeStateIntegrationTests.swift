@@ -40,7 +40,7 @@ struct EyeStateLoaderTests {
         #expect(cache.load(for: url, signature: EyeStateCache.signature(sourceRevision: "r2")) == nil)
         #expect(cache.load(for: url, signature: signature, faceDetectorRevision: 4) == nil)
         #expect(cache.load(for: url, signature: signature, previewWidth: 80) == nil)
-        let stricter = EyeStateThresholds(version: 2, closedBelow: 0.1, openAtOrAbove: 0.2, minimumEyeWidthPixels: 8, maximumYawRadians: 0.6)
+        let stricter = EyeStateThresholds(version: 3, closedBelow: 0.1, openAtOrAbove: 0.2, minimumEyeWidthPixels: 8, maximumYawRadians: 0.6)
         #expect(cache.load(for: url, signature: EyeStateCache.signature(sourceRevision: "r1", thresholds: stricter)) == nil)
         #expect(cache.load(for: URL(fileURLWithPath: "/tmp/other.ARW"), signature: signature) == nil)
     }

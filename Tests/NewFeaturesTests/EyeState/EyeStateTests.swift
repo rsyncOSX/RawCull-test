@@ -85,10 +85,10 @@ struct EyeStateClassificationTests {
 
     @Test func `apertures fall into closed, ambiguous and open bands`() {
         #expect(thresholds.classify(aperture: 0.08, widthPixels: 20, yawRadians: 0).state == .closed)
-        #expect(thresholds.classify(aperture: 0.149, widthPixels: 20, yawRadians: 0).state == .closed)
-        let ambiguous = thresholds.classify(aperture: 0.18, widthPixels: 20, yawRadians: 0)
+        #expect(thresholds.classify(aperture: 0.129, widthPixels: 20, yawRadians: 0).state == .closed)
+        let ambiguous = thresholds.classify(aperture: 0.15, widthPixels: 20, yawRadians: 0)
         #expect(ambiguous.state == .unknown && ambiguous.reason == .ambiguousAperture)
-        #expect(thresholds.classify(aperture: 0.22, widthPixels: 20, yawRadians: 0).state == .open)
+        #expect(thresholds.classify(aperture: 0.17, widthPixels: 20, yawRadians: 0).state == .open)
         #expect(thresholds.classify(aperture: 0.35, widthPixels: 20, yawRadians: nil).state == .open)
     }
 
