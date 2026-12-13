@@ -63,7 +63,11 @@ actor EyeStateLoader {
         }
         let result = try await Self.analyze(url, faces: faces, sources: sources, analyzer: analyzer, model: model)
         guard sources.revision(url) == revision else { throw EyeStateLoaderError.sourceChanged }
-        try? cache.save(result, for: url, signature: signature)
+        // An aperture-only fallback after a model failure is returned but not cached, so the
+        // next load asks the model again.
+        if result.model == model?.identity {
+            try? cache.save(result, for: url, signature: signature)
+        }
         return result
     }
 

@@ -96,11 +96,41 @@ struct EyeStateModelTests {
         #expect(result.model == nil && result.faces[0].model == nil)
     }
 
-    @Test func `model errors propagate`() async throws {
-        let failing = EyeStateModel(name: "broken") { _, _ in throw ModelFailure() }
+    @Test func `a model failure falls back to the aperture result and isn't cached`() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EyeStateModelTests-" + UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = URL(fileURLWithPath: "/tmp/frame.ARW")
+        let fails = Mutex(true)
+        let calls = Mutex(0)
+        let flaky = EyeStateModel(name: "flaky") { _, _ in
+            calls.withLock { $0 += 1 }
+            if fails.withLock({ $0 }) { throw ModelFailure() }
+            return "closed"
+        }
         let faces = try EyeFixture.faces(width: 400, height: 300, boxes: [CGRect(x: 0.1, y: 0.1, width: 0.3, height: 0.4)])
         let image = try EyeFixture.image(width: 400, height: 300)
-        await #expect(throws: ModelFailure.self) { try await EyeStateAnalyzer().analyze(image, faces: faces, model: failing) }
+        let sources = EyeStateSources(revision: { _ in "r1" }, preview: { _ in image }, faceEvidence: { _ in faces },
+                                      model: { flaky })
+        let loader = EyeStateLoader(sources: sources, cache: EyeStateCache(directory: directory))
+
+        let fallback = try await loader.eyeStates(for: url)
+        #expect(fallback.model == nil && fallback.faces[0].model == nil)
+        #expect(fallback.modelError?.contains("ModelFailure") == true)
+        #expect(fallback.faces[0].state == fallback.faces[0].apertureState)
+        #expect(loader.cachedEyeStates(for: url) == nil, "A fallback isn't cached under the model")
+
+        fails.withLock { $0 = false }
+        let judged = try await loader.eyeStates(for: url)
+        #expect(judged.model == flaky.identity && judged.modelError == nil && judged.faces[0].state == .closed)
+        #expect(calls.withLock { $0 } == 2, "The next load asked the model again")
+        #expect(loader.cachedEyeStates(for: url) == judged)
+    }
+
+    @Test func `cancellation by the model ends the analysis`() async throws {
+        let cancelled = EyeStateModel(name: "cancelled") { _, _ in throw CancellationError() }
+        let faces = try EyeFixture.faces(width: 400, height: 300, boxes: [CGRect(x: 0.1, y: 0.1, width: 0.3, height: 0.4)])
+        let image = try EyeFixture.image(width: 400, height: 300)
+        await #expect(throws: CancellationError.self) { try await EyeStateAnalyzer().analyze(image, faces: faces, model: cancelled) }
     }
 
     @Test func `the cache keeps model and aperture-only results apart`() async throws {

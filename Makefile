@@ -20,7 +20,7 @@ EYESTATE_OUTPUT ?= /tmp/rawcull-eye-state
 # Qwen bundle for eye state; set EYESTATE_QWEN= (empty) for aperture only.
 EYESTATE_QWEN ?= $(RELEASE_QWEN)
 
-.PHONY: test build newfeatures-test eyestatetest test-scripts check-drift models \
+.PHONY: test build newfeatures-test eyestatetest eyestatecheck test-scripts check-drift models \
 	combinedinputstest releasesharpnesstest releaseafcomparison \
 	combinedreviewtest combinedselectiontest combined-review catalog-performance
 
@@ -43,6 +43,11 @@ eyestatetest:
 	TEST_RUNNER_RAWCULL_NEWFEATURE_EYESTATE_OUTPUT="$(EYESTATE_OUTPUT)" \
 	TEST_RUNNER_RAWCULL_NEWFEATURE_EYESTATE_QWEN="$(EYESTATE_QWEN)" \
 	$(XCODE_TEST) -configuration Debug -only-testing:NewFeaturesTests/EyeStateRealPhotoTests
+
+# Eye-state accuracy with Qwen on the labeled catalog (opt-in; needs the photos and Qwen).
+# Fails if closed faces caught drop below 10 or any open face is called closed.
+eyestatecheck: eyestatetest
+	$(PYTHON) -B Scripts/CheckEyeStateAccuracy.py "$(EYESTATE_OUTPUT)/eye-state-labels.csv"
 
 # Script tests (temporary fixtures and mocked xcodebuild; no photos or models needed).
 # The explicit Test*.py pattern matters: unittest's default test*.py misses these files.

@@ -43,7 +43,9 @@ and a detail score, but no landmarks. The feature adds one Vision pass per frame
 5. **Model check (when Qwen is installed):** each face's eye-line crop (a square as wide as
    the face, centered 40% down the face box) goes to Qwen with a one-word question, open or
    closed (`EyeStateModel`). A clear answer decides the face; anything else leaves the aperture
-   result. It runs outside the Vision gate, one face at a time, about 0.8 s per face.
+   result. It runs outside the Vision gate, one face at a time, about 0.8 s per face. If Qwen
+   fails, the frame gets the aperture result with `modelError` set, which isn't cached, so the
+   next load asks Qwen again; cancellation still ends the analysis.
 6. **People Ranking:** frames whose single face has closed eyes move after all other frames.
    Each group keeps RawCull's existing face-detail order. Unknown never moves a frame, and if
    every frame has closed eyes the order is unchanged.
@@ -66,7 +68,8 @@ RawCull without changes:
 | `EyeStateBadge.swift` | The face-strip badge (SwiftUI) |
 
 Tests: `Tests/NewFeaturesTests/EyeState/`. They cover geometry, thresholds, accuracy on the
-labeled sheet (no photos needed), the model check with a fake model, the per-face policy, coordinate conversion, the Vision pass
+labeled sheet (no photos needed), the model check with a fake model (including the fallback
+when it fails), the per-face policy, coordinate conversion, the Vision pass
 on an image without faces, the cache, the ranking adjustment, the badge presentation, and an
 opt-in run on real photos.
 
@@ -142,9 +145,20 @@ It still misses 9 closed faces: tiny or blurry ones and eyes squeezed shut in la
 
 Its answers on borderline faces are unstable: an experiment on slightly larger crops of the
 same photos caught 13, and three faces flipped between the runs. Asking about the face crop as
-well would catch one more for twice the time. The model check has no photo-free regression
-test; recheck it with `make eyestatetest` and the per-face table after changing the prompt,
-the crop or the model, and bump `EyeStateModel.promptVersion`.
+well would catch one more for twice the time.
+
+Qwen can't run on saved numbers, and the photos stay out of the repository, so its check is
+opt-in: with the labeled photos in `RELEASE_CATALOG` and Qwen installed,
+
+```bash
+make eyestatecheck
+```
+
+runs `make eyestatetest`, copies the saved labels into the fresh sheet
+(`Scripts/CheckEyeStateAccuracy.py`), and fails if fewer than 10 closed faces are caught or any
+open face is called closed. It refuses to judge a run on another catalog or without Qwen
+answers. Run it after changing the prompt, the crop or the model, and bump
+`EyeStateModel.promptVersion`.
 
 ## Moving it into RawCull
 

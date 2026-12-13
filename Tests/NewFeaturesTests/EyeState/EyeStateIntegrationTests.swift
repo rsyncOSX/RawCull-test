@@ -123,6 +123,20 @@ struct EyeStateBadgeTests {
         #expect(closed.symbol == "eye.slash" && closed.tint == .closed && closed.help.contains("0.06"))
         let turned = EyeStateBadge.presentation(for: FaceEyeState(id: 0, left: .unknown(.faceTurned), right: .unknown(.faceTurned), yawRadians: 0.9))
         #expect(turned.symbol == "questionmark.circle" && turned.tint == .neutral && turned.help.contains("face turned"))
+    }
+
+    @Test func `badge help says which method decided`() {
+        let contours = EyeStateBadge.presentation(for: FaceEyeState(id: 0, left: EyeFixture.open, right: EyeFixture.open, yawRadians: 0))
+        #expect(contours.help.contains("Eye contours:") && !contours.help.contains("eye model"))
+        var judged = FaceEyeState(id: 1, left: EyeFixture.open, right: EyeFixture.open, yawRadians: 0)
+        judged.model = EyeModelVerdict(state: .closed, answer: "closed")
+        let model = EyeStateBadge.presentation(for: judged)
+        #expect(model.symbol == "eye.slash" && model.tint == .closed)
+        #expect(model.help.contains("Judged by the eye model") && model.help.contains("0.31"))
+        // An unclear model answer leaves the aperture in charge, and the help says so.
+        judged.model = EyeModelVerdict(state: .unknown, answer: "maybe")
+        let unclear = EyeStateBadge.presentation(for: judged)
+        #expect(unclear.tint == .open && !unclear.help.contains("eye model"))
         #expect(EyeStateBadge.presentation(for: nil).tint == .neutral)
     }
 }

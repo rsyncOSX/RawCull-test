@@ -31,6 +31,8 @@ nonisolated struct EyeStateAnalyzer: Sendable {
 
     /// With a model, each face is also judged on its eye-line crop, outside the Vision gate
     /// and one face at a time; the model's answer decides the face when it is open or closed.
+    /// If the model fails, the result is aperture only, with `model` nil and `modelError` set;
+    /// cancellation still ends the analysis.
     func analyze(_ uprightPreview: CGImage, faces: FaceEvidenceResult, model: EyeStateModel? = nil) async throws -> EyeStateResult {
         try Task.checkCancellation()
         let actual = CGSize(width: uprightPreview.width, height: uprightPreview.height)
@@ -52,9 +54,19 @@ nonisolated struct EyeStateAnalyzer: Sendable {
             return Self.faceState(id: face.id, eyes: found?.eyes, yawRadians: found?.yawRadians,
                                   faceSizePixels: size, thresholds: thresholds)
         }
+        var judgedBy: String?
+        var modelError: String?
         if let model {
-            for (index, face) in faces.faces.enumerated() {
-                states[index].model = try await model.verdict(preview: uprightPreview, faceBounds: face.normalizedBounds)
+            do {
+                var judged = states
+                for (index, face) in faces.faces.enumerated() {
+                    judged[index].model = try await model.verdict(preview: uprightPreview, faceBounds: face.normalizedBounds)
+                }
+                states = judged
+                judgedBy = model.identity
+            } catch {
+                if error is CancellationError || Task.isCancelled { throw error }
+                modelError = String(describing: error)
             }
         }
         return EyeStateResult(
@@ -65,7 +77,8 @@ nonisolated struct EyeStateAnalyzer: Sendable {
             previewWidth: faces.previewWidth,
             previewHeight: faces.previewHeight,
             faces: states,
-            model: model?.identity,
+            model: judgedBy,
+            modelError: modelError,
         )
     }
 

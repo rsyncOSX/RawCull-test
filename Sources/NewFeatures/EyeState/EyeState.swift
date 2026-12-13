@@ -89,6 +89,8 @@ nonisolated struct EyeStateResult: Codable, Equatable, Sendable {
     let faces: [FaceEyeState]
     /// `EyeStateModel.identity` of the model that judged the faces; nil for aperture only.
     var model: String? = nil
+    /// Why the model couldn't judge these faces; the result is then aperture only and isn't cached.
+    var modelError: String? = nil
 
     func face(_ id: Int) -> FaceEyeState? {
         faces.first { $0.id == id }
