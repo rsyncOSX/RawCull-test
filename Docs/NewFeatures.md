@@ -1,19 +1,19 @@
 # Staging new features
 
 `Sources/NewFeatures` is where a RawCull feature is built until it's finished
-and ready to move into the app. Example: eye state (open, closed or unknown) for each
-detected face, shown on the face strip and used by People Ranking.
+and ready to move into the app. Eye state (open, closed or unknown for each detected face) was
+built here and has moved into RawCull.
 
 ## Features in progress
 
 | Feature | Status | Plan, runbook and hook-up into RawCull |
 |---|---|---|
-| Eye state per detected face, on the face strip and in People Ranking | Implemented; thresholds need calibration on real photos | [Docs/Features/EyeState.md](Features/EyeState.md) |
+| Eye state per detected face, on the face strip and in People Ranking | Moved into RawCull (`Intelligence/EyeState`); copied back here with its photo and Qwen tests | [Docs/Features/EyeState.md](Features/EyeState.md) |
 
 ## Rules
 
-- **One folder per feature**, e.g. `Sources/NewFeatures/EyeState/` and
-  `Tests/NewFeaturesTests/EyeState/`.
+- **One folder per feature**, e.g. `Sources/NewFeatures/<Feature>/` and
+  `Tests/NewFeaturesTests/<Feature>/`.
 - **Same compiler settings as RawCull.** The target uses MainActor default
   isolation and RawCull's upcoming features. That lets code move into the app unchanged.
 - **Don't edit the copied files in `Sources/RawCull`.** Extend them from

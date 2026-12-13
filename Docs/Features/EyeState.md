@@ -1,8 +1,10 @@
 # Feature: eye state per detected face
 
-Status: **implemented in RawCull-test, first calibration done.** Thresholds version 2 come
-from 150 labeled eyes in 62 ARW files. When Qwen is installed it judges each face and the
-aperture is the fallback (see Calibration below).
+Status: **moved into RawCull** (`RawCull/Intelligence/EyeState/`, branch `eye-state` off
+`version-3.5.4`) and wired into Burst Review. RawCull-test holds an identical copy, kept
+in step by `make check-drift`, plus the photo and model tests. Thresholds version 2 come from
+150 labeled eyes in 62 ARW files. When Qwen is installed it judges each face and the aperture
+is the fallback (see Calibration below).
 
 ## Goal
 
@@ -52,8 +54,8 @@ and a detail score, but no landmarks. The feature adds one Vision pass per frame
 
 ## Where the code is
 
-Everything is in `Sources/NewFeatures/EyeState/` and uses only public APIs, so it moves into
-RawCull without changes:
+RawCull owns the code in `RawCull/Intelligence/EyeState/`. RawCull-test copies it unchanged
+into `Sources/RawCull/Intelligence/EyeState/`; edit it in RawCull and copy it here again.
 
 | File | Contents |
 |---|---|
@@ -66,12 +68,17 @@ RawCull without changes:
 | `EyeAwarePeopleRanking.swift` | The People Ranking adjustment |
 | `EyeStateModel.swift` | The Qwen question, eye-line crop and answer parsing; RawCull supplies the model as a closure |
 | `EyeStateBadge.swift` | The face-strip badge (SwiftUI) |
+| `EyeStateQwenSource.swift` | Hands RawCull's validated Qwen runtime to eye state; paused while Combined Review holds its lease; off when Settings › AI › "Check eyes with Qwen" is off |
 
-Tests: `Tests/NewFeaturesTests/EyeState/`. They cover geometry, thresholds, accuracy on the
-labeled sheet (no photos needed), the model check with a fake model (including the fallback
-when it fails), the per-face policy, coordinate conversion, the Vision pass
-on an image without faces, the cache, the ranking adjustment, the badge presentation, and an
-opt-in run on real photos.
+Tests, in `Tests/RawCullTests/`:
+
+- Copied unchanged from `RawCullTests/` (run in both repositories): `EyeStateTests.swift`,
+  `EyeStateIntegrationTests.swift`, `EyeStateModelTests.swift`, `EyeStateQwenSourceTests.swift`.
+  They cover geometry, thresholds, the per-face policy, coordinate conversion, the Vision pass
+  on an image without faces, the cache, the ranking adjustment, the badge, the model check with
+  a fake model (including the fallback when it fails), and the Qwen source.
+- RawCull-test only: `EyeStateCalibrationTests.swift` (accuracy on the labeled sheet, no photos
+  needed) and `EyeStateRealPhotoTests.swift` (the opt-in run behind `make eyestatetest`).
 
 ## Testing on real photos
 
@@ -160,30 +167,32 @@ open face is called closed. It refuses to judge a run on another catalog or with
 answers. Run it after changing the prompt, the crop or the model, and bump
 `EyeStateModel.promptVersion`.
 
-## Moving it into RawCull
+## In RawCull
 
-1. Copy `Sources/NewFeatures/EyeState/` to `RawCull/Intelligence/EyeState/`, and the tests to
-   `RawCullTests/`.
-2. **Face strip** (`BurstDetectedFacesView.swift`):
-   - Add `static let eyeStates = EyeStateLoader(sources: …)` next to `BurstDetectedFaceLoader`.
-     Its sources are `BurstCloseUpIdentity.revision`, the loader's `decodePreview`,
-     `BurstDetectedFaceLoader.shared.evidence(for:)`, and `model:`, which returns an
-     `EyeStateModel` wrapping the app's `QwenInferenceRuntime.respond` while Qwen is installed
-     and validated (nil otherwise). Its name is the Qwen model name.
-   - Qwen takes about 0.8 s per face, so load eye states after the face crops are shown, not
-     before; the badge shows "Eyes…" until then.
-   - In `load(_:)`, fetch `eyeStates(for:)` alongside the face crops and keep it in the loaded state.
-   - In `cropTile`, show `EyeStateBadge(face: result.face(face.id))` under each human face crop.
-3. **People Ranking** (`PeopleRankingPreview.swift`):
-   - In `rank`, collect `singleFaceState` for each frame.
-   - Return `EyeAwarePeopleRanking.order(urls, baseline: rankedIndices(details:), eyeStates:)`.
-   - For `candidateOrder`, use the cache-only `cachedEyeStates(for:)` so it never decodes.
-   - Add `eyeStates` to `Result` if the UI should explain the order.
-4. Run RawCull's full test plan, and recheck People Ranking on labeled bursts with
-   `Scripts/EvaluatePeopleRanking.py`.
+Eye state runs in Burst Review only, and only when you ask for it:
+
+- **Close-ups panel** ("Close-ups (n)" in the burst toolbar): `BurstDetectedFacesView` shows the
+  face crops first, then loads eye state and puts an `EyeStateBadge` under each human face.
+  `BurstDetectedFaceLoader.eyeStateLoader` shares the loader's preview decode (behind its work
+  limiter), face evidence and catalog access.
+- **Apply People Ranking**: `PeopleRankingPreview` checks each frame's eye state right after its
+  face, and `EyeAwarePeopleRanking` moves frames whose face has closed eyes last.
+  `Result.closedEyeFrames` lists them, and the button's help says how many moved. Unavailable
+  eye state leaves a frame where face detail puts it. `candidateOrder` uses the cache only.
+- **Settings › AI › "Check eyes with Qwen"** (on by default). `RawCullAISettingsModel` publishes
+  the Qwen status to `EyeStateQwenSource`, and `CombinedReviewLease` pauses it while a review
+  runs, so Qwen is never asked for eye state during AI Analysis.
+
+After changing the eye-state code in RawCull, copy `RawCull/Intelligence/EyeState/`, the changed
+hook-up files (`BurstDetectedFacesView.swift`, `PeopleRankingPreview.swift`,
+`CombinedReviewLease.swift`) and the four test files here, then run `make check-drift`,
+`make test` and `make eyestatecheck`.
 
 ## Open questions
 
+- **App check:** the badges and the ranking help haven't been checked by eye in the running app.
+- **Smoke tests:** the eye-state suites aren't in RawCull's `TestManifests/SmokeTests.txt`; they
+  run in the full test plan.
 - **Thresholds:** 0.13 and 0.17 rest on one labeling pass by Claude from face crops, with
   37 closed eyes. Check the labels and add photos with real blinks before trusting them further.
 - **Closed eyes read as open:** without Qwen, eyes closed while looking down or laughing get

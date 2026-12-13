@@ -7,7 +7,7 @@ import Foundation
 ///
 /// On 75 labeled faces (19 closed, 2026-12-13), Qwen3-VL 2B on the eye-line crop of RawCull's
 /// 1600 px preview caught 10 closed faces and called no open face closed, against 9 and 1 for
-/// the aperture alone. See Docs/Features/EyeState.md, Calibration.
+/// the aperture alone. See RawCull-test/Docs/Features/EyeState.md, Calibration.
 nonisolated struct EyeStateModel: Sendable {
     /// Bump when the instruction, the crop or the answer parsing changes.
     static let promptVersion = 1

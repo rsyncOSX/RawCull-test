@@ -1,6 +1,5 @@
 import CoreGraphics
 import Foundation
-@testable import NewFeatures
 import PhotoAnalysisKit
 @testable import RawCull
 import Testing

@@ -11,7 +11,7 @@ nonisolated enum EyeGeometry {
 
     /// Measures an eye contour given in pixels. The two most distant points define the
     /// long axis, so the result doesn't depend on head roll. Ported from
-    /// Scripts/PeopleAssessmentPilot.swift. Returns nil for fewer than 4 points or a
+    /// RawCull-test/Scripts/PeopleAssessmentPilot.swift. Returns nil for fewer than 4 points or a
     /// degenerate contour.
     static func measure(_ points: [CGPoint]) -> Measurement? {
         guard points.count >= 4, points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { return nil }

@@ -115,7 +115,7 @@ nonisolated struct EyeStateAnalyzer: Sendable {
         let request = VNDetectFaceLandmarksRequest()
         request.inputFaceObservations = inputs.map {
             VNFaceObservation(requestRevision: VNDetectFaceRectanglesRequest.defaultRevision,
-                              boundingBox: $0.rect, roll: nil, yaw: nil)
+                              boundingBox: $0.rect, roll: nil, yaw: nil, pitch: nil)
         }
         try VNImageRequestHandler(cgImage: preview, orientation: .up).perform([request])
         let observations = request.results ?? []

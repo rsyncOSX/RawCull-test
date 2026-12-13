@@ -1,5 +1,5 @@
 import Foundation
-@testable import NewFeatures
+@testable import RawCull
 import Testing
 
 /// Guards eye-state accuracy without photos: reclassifies the measured, hand-labeled eyes in
@@ -11,7 +11,7 @@ struct EyeStateCalibrationTests {
     /// Apertures are rounded to 4 decimals and widths to 0.1 px, so an eye just under the
     /// minimum width can read as measurable here.
     static let labels = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("Fixtures/EyeState/eye-state-labels-2026-12-13.csv")
 
     struct Eye { let file: String, face: Int, aperture: Double?, width: Double?, yaw: Double?, label: EyeState? }

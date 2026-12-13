@@ -5,7 +5,7 @@ import Foundation
 nonisolated struct EyeStateThresholds: Codable, Equatable, Sendable {
     /// Version 2, from 150 labeled eyes in 62 ARW files (2026-12-13). Version 1 (0.15 / 0.22)
     /// left more open faces unknown and called three open faces closed. Recalibrate with
-    /// Scripts/EvaluateEyeState.py on labeled photos.
+    /// RawCull-test/Scripts/EvaluateEyeState.py on labeled photos.
     static let initial = EyeStateThresholds(
         version: 2,
         closedBelow: 0.13,
