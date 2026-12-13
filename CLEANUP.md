@@ -23,7 +23,6 @@ None of them depends on anything that moves out.
 | `Scripts/SyncReadmeVersion.sh` | `make sync-readme-version` |
 | `Scripts/TestMCPRelease.sh`, `Tools/RawCullMCP` | `make test-mcp-release` (release-check) |
 | `Scripts/AssessBursts.py`, `PrepareBursts.py` + `TestAssessBursts.py`, `TestPrepareBursts.py` | Drive the installed app through its MCP helper, so they need no RawCull source code. They weren't moved. |
-| `Scripts/RunPhotoAnalysisCatalog.py`, `PhotoAnalysisCatalog.swift` | Evaluate PhotoAnalysisKit revisions; they don't use RawCull source code. They weren't moved. |
 
 ## What leaves RawCull
 
@@ -47,6 +46,17 @@ Everything below now lives in RawCull-test, where it has been verified on a fres
 | `Scripts/CompareAFSharpness.py` | same |
 | `Scripts/PeopleAssessmentPilot.swift` | same |
 | `Scripts/EvaluatePeopleRanking.py` | same |
+
+### Moved to PhotoAnalysisKit
+
+The catalog evaluation compares PhotoAnalysisKit revisions and uses no RawCull code, so it
+went to PhotoAnalysisKit rather than here. Done: RawCull `version-3.5.4` (`4c0be131`) and
+PhotoAnalysisKit `v1.4.3`.
+
+| RawCull file | In PhotoAnalysisKit |
+|---|---|
+| `Scripts/RunPhotoAnalysisCatalog.py` | `Tools/CatalogEvaluation/`, adapted (builds from that clone; default revision is RawCull's pin, else `HEAD`) |
+| `Scripts/PhotoAnalysisCatalog.swift` | `Tools/CatalogEvaluation/`, same |
 
 ### Tests and Xcode configuration
 
