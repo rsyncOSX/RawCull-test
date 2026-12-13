@@ -7,6 +7,9 @@ Example:
 The CSV comes from `make eyestatetest`. Fill its `label` column with `open` or `closed`;
 rows with any other label, or none, are skipped. The suggestion uses only eyes that have
 an aperture and weren't excluded for size or head turn.
+
+When the sheet has face columns (face_aperture, face_model, face_state), it also compares
+each face with its labels: a face is closed if any labeled eye is closed, otherwise open.
 """
 
 import argparse
@@ -65,6 +68,35 @@ def best_cut(labeled):
     return {"cut": best[0], "balanced_accuracy": best[1], "closed": closed, "open": opened}
 
 
+FACE_COLUMNS = (("face_aperture", "Aperture"), ("face_model", "Model"), ("face_state", "Final"))
+
+
+def face_tables(rows):
+    """Per-face confusion for each face column present, or {} for sheets without them."""
+    present = [(column, name) for column, name in FACE_COLUMNS if rows and column in rows[0]]
+    faces = {}
+    for row in rows:
+        key = (row.get("file", ""), row.get("face", ""))
+        face = faces.setdefault(key, {"labels": [], "row": row})
+        label = (row.get("label") or "").strip().lower()
+        if label in LABELS:
+            face["labels"].append(label)
+    tables = {}
+    for column, name in present:
+        values = [(face["row"].get(column) or "").strip() for face in faces.values() if face["labels"]]
+        if not any(values):
+            continue
+        table = {label: {prediction: 0 for prediction in PREDICTIONS} for label in LABELS}
+        for face in faces.values():
+            if not face["labels"]:
+                continue
+            truth = "closed" if "closed" in face["labels"] else "open"
+            prediction = (face["row"].get(column) or "").strip()
+            table[truth][prediction if prediction in PREDICTIONS else "unknown"] += 1
+        tables[name] = table
+    return tables
+
+
 def summarize(values):
     return f"n={len(values)}, min {min(values):.3f}, median {statistics.median(values):.3f}, max {max(values):.3f}"
 
@@ -85,6 +117,15 @@ def report(path):
     correct = sum(1 for row in decided if row["predicted"] == row["label"])
     lines.append("")
     lines.append(f"Decided: {len(decided)} of {len(labeled)} labeled eyes; correct: {correct} of {len(decided)}")
+    tables = face_tables(rows)
+    if tables:
+        lines.append("")
+        lines.append("Per face (closed if any labeled eye is closed):")
+        lines.append("                  closed->closed  closed->open  closed->unknown  open->closed  open->open  open->unknown")
+        for name, table in tables.items():
+            closed, opened = table["closed"], table["open"]
+            lines.append(f"{name:<18}{closed['closed']:>14}{closed['open']:>14}{closed['unknown']:>17}"
+                         f"{opened['closed']:>14}{opened['open']:>12}{opened['unknown']:>15}")
     cut = best_cut(labeled)
     if cut is None:
         lines.append("Threshold suggestion needs both open and closed labels with apertures.")

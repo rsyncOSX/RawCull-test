@@ -7,6 +7,8 @@ import Testing
 
 /// Opt-in run on real photos, wired to RawCull's own preview decode, file identity and
 /// face detection, exactly as the face strip would use them. Run with `make eyestatetest`.
+/// With RAWCULL_NEWFEATURE_EYESTATE_QWEN set to an installed Qwen bundle, faces are also
+/// judged by Qwen, as RawCull would when Qwen is installed.
 @Suite("Eye state on real photos")
 struct EyeStateRealPhotoTests {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["RAWCULL_NEWFEATURE_EYESTATE_RUN"] == "1"))
@@ -26,17 +28,21 @@ struct EyeStateRealPhotoTests {
             guard let image = try ReviewEmbeddedPreviewLoader().load(request)?.image else { throw CocoaError(.fileReadCorruptFile) }
             return image
         }
+        let model = try await Self.qwenModel(path: environment["RAWCULL_NEWFEATURE_EYESTATE_QWEN"])
+        print("Eye state model: \(model?.identity ?? "none, aperture only")")
         let sources = EyeStateSources(
             revision: { BurstCloseUpIdentity.revision($0) },
             preview: preview,
             faceEvidence: { url in try await faceAnalyzer.analyze(preview(url)) },
+            model: { model },
         )
         // A private cache directory: the run never reads or writes RawCull's own caches.
         let cacheDirectory = output.appendingPathComponent("cache", isDirectory: true)
         try? FileManager.default.removeItem(at: cacheDirectory)
         let loader = EyeStateLoader(sources: sources, cache: EyeStateCache(directory: cacheDirectory))
 
-        var report = Report(catalog: catalog.path, thresholds: .initial, landmarksRevision: EyeStateAnalyzer.landmarksRevision)
+        var report = Report(catalog: catalog.path, thresholds: .initial, landmarksRevision: EyeStateAnalyzer.landmarksRevision,
+                            model: model?.identity)
         var details: [Double?] = []
         var states: [EyeState?] = []
         for (index, url) in files.enumerated() {
@@ -69,6 +75,22 @@ struct EyeStateRealPhotoTests {
             + "closed \(faces.count { $0.state == .closed }), unknown \(faces.count { $0.state == .unknown })")
         print("Eye state report: \(output.path)")
         #expect(report.files.allSatisfy { $0.error == nil }, "Some files failed; see eye-state-report.json")
+    }
+
+    /// Qwen wired the way RawCull would wire it; nil when no path is given. A path that
+    /// doesn't hold a usable Qwen bundle fails the run rather than silently measuring less.
+    static func qwenModel(path: String?) async throws -> EyeStateModel? {
+        guard let path, !path.isEmpty else { return nil }
+        let runtime = QwenInferenceRuntime()
+        guard case let .available(_, modelName) = await runtime.validate(url: URL(fileURLWithPath: path)) else {
+            Issue.record("No usable Qwen model at \(path)")
+            throw CocoaError(.fileReadNoSuchFile)
+        }
+        return EyeStateModel(name: modelName) { instruction, image in
+            try await runtime.respond(to: .init(instruction: instruction, image: image,
+                                                maximumResponseTokens: EyeStateModel.maximumResponseTokens,
+                                                captureDiagnostics: false))
+        }
     }
 
     /// Sony and Nikon use RawCull's maker-note preview parsers; the other formats use the
@@ -111,11 +133,13 @@ struct EyeStateRealPhotoTests {
                 try container.encode(eyes.left, forKey: .left)
                 try container.encode(eyes.right, forKey: .right)
                 try container.encodeIfPresent(eyes.yawRadians, forKey: .yawRadians)
+                try container.encode(eyes.apertureState, forKey: .apertureState)
+                try container.encodeIfPresent(eyes.model, forKey: .model)
                 try container.encodeIfPresent(bounds, forKey: .normalizedBounds)
                 try container.encodeIfPresent(localDetail, forKey: .localDetail)
             }
 
-            enum CodingKeys: String, CodingKey { case id, state, left, right, yawRadians, normalizedBounds, localDetail }
+            enum CodingKeys: String, CodingKey { case id, state, left, right, yawRadians, apertureState, model, normalizedBounds, localDetail }
         }
 
         struct File: Encodable {
@@ -136,12 +160,15 @@ struct EyeStateRealPhotoTests {
         let catalog: String
         let thresholds: EyeStateThresholds
         let landmarksRevision: Int
+        let model: String?
         var files: [File] = []
         var ranking: Ranking?
 
         /// One row per eye; fill `label` with open or closed, then run Scripts/EvaluateEyeState.py.
+        /// `predicted` is the eye's aperture state; the face_ columns repeat the face's aperture,
+        /// model and final states on both of its rows.
         func labelSheet() -> String {
-            var rows = ["file,face,eye,aperture,width_px,yaw,predicted,reason,label"]
+            var rows = ["file,face,eye,aperture,width_px,yaw,predicted,reason,face_aperture,face_model,face_state,label"]
             for file in files {
                 for face in file.faces {
                     for (side, eye) in [("left", face.eyes.left), ("right", face.eyes.right)] {
@@ -150,7 +177,8 @@ struct EyeStateRealPhotoTests {
                             eye.aperture.map { String(format: "%.4f", $0) } ?? "",
                             eye.widthPixels.map { String(format: "%.1f", $0) } ?? "",
                             face.eyes.yawRadians.map { String(format: "%.3f", $0) } ?? "",
-                            eye.state.rawValue, eye.reason?.rawValue ?? "", "",
+                            eye.state.rawValue, eye.reason?.rawValue ?? "",
+                            face.eyes.apertureState.rawValue, face.eyes.model?.state.rawValue ?? "", face.state.rawValue, "",
                         ]
                         rows.append(values.map(Self.csvField).joined(separator: ","))
                     }

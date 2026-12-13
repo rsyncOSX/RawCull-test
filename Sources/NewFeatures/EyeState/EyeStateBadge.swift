@@ -44,7 +44,10 @@ struct EyeStateBadge: View {
             return Presentation(symbol: "eye", title: String(localized: "Eyes…"), tint: .neutral,
                                 help: String(localized: "Eye state isn't available yet."))
         }
-        let detail = [face.left, face.right].map(describe).joined(separator: ", ")
+        let contours = [face.left, face.right].map(describe).joined(separator: ", ")
+        let detail = face.decidedByModel
+            ? String(localized: "Judged by the eye model; eye contours: \(contours)")
+            : String(localized: "Eye contours: \(contours)")
         switch face.state {
         case .open:
             return Presentation(symbol: "eye", title: String(localized: "Eyes open"), tint: .open,
@@ -78,6 +81,8 @@ struct EyeStateBadge: View {
         EyeStateBadge(face: FaceEyeState(id: 0, left: open, right: open, yawRadians: 0.1))
         EyeStateBadge(face: FaceEyeState(id: 1, left: closed, right: open, yawRadians: 0))
         EyeStateBadge(face: FaceEyeState(id: 2, left: .unknown(.faceTurned), right: .unknown(.faceTurned), yawRadians: 0.9))
+        EyeStateBadge(face: FaceEyeState(id: 3, left: open, right: open, yawRadians: 0,
+                                         model: EyeModelVerdict(state: .closed, answer: "closed")))
         EyeStateBadge(face: nil)
     }
     .padding()

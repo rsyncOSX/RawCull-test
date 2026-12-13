@@ -44,9 +44,22 @@ nonisolated struct FaceEyeState: Codable, Equatable, Sendable, Identifiable {
     /// The eye on the image's right side.
     let right: EyeMeasurement
     let yawRadians: Double?
+    /// The model's verdict on the eye-line crop; nil when no model was available.
+    var model: EyeModelVerdict? = nil
 
+    /// The model's verdict when it answered open or closed, otherwise the aperture result.
     var state: EyeState {
+        if let model, model.state != .unknown { return model.state }
+        return apertureState
+    }
+
+    /// The state from the eye contours alone.
+    var apertureState: EyeState {
         EyeStatePolicy.combine(left.state, right.state)
+    }
+
+    var decidedByModel: Bool {
+        model.map { $0.state != .unknown } ?? false
     }
 }
 
@@ -63,7 +76,8 @@ nonisolated enum EyeStatePolicy {
 /// Eye states for every face in one `FaceEvidenceResult`, in the same order.
 nonisolated struct EyeStateResult: Codable, Equatable, Sendable {
     /// Bump when the measurement or the result format changes.
-    static let algorithmVersion = 1
+    /// Version 2 added the model verdict.
+    static let algorithmVersion = 2
 
     let algorithmVersion: Int
     let thresholds: EyeStateThresholds
@@ -73,6 +87,8 @@ nonisolated struct EyeStateResult: Codable, Equatable, Sendable {
     let previewWidth: Int
     let previewHeight: Int
     let faces: [FaceEyeState]
+    /// `EyeStateModel.identity` of the model that judged the faces; nil for aperture only.
+    var model: String? = nil
 
     func face(_ id: Int) -> FaceEyeState? {
         faces.first { $0.id == id }

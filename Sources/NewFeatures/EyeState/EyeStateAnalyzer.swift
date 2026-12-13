@@ -29,7 +29,9 @@ nonisolated struct EyeStateAnalyzer: Sendable {
         let yawRadians: Double?
     }
 
-    func analyze(_ uprightPreview: CGImage, faces: FaceEvidenceResult) async throws -> EyeStateResult {
+    /// With a model, each face is also judged on its eye-line crop, outside the Vision gate
+    /// and one face at a time; the model's answer decides the face when it is open or closed.
+    func analyze(_ uprightPreview: CGImage, faces: FaceEvidenceResult, model: EyeStateModel? = nil) async throws -> EyeStateResult {
         try Task.checkCancellation()
         let actual = CGSize(width: uprightPreview.width, height: uprightPreview.height)
         let expected = CGSize(width: faces.previewWidth, height: faces.previewHeight)
@@ -43,12 +45,17 @@ nonisolated struct EyeStateAnalyzer: Sendable {
             }
         }
         try Task.checkCancellation()
-        let states = faces.faces.map { face in
+        var states = faces.faces.map { face in
             let found = landmarks.first { $0.faceID == face.id }
             let size = CGSize(width: face.normalizedBounds.width * actual.width,
                               height: face.normalizedBounds.height * actual.height)
             return Self.faceState(id: face.id, eyes: found?.eyes, yawRadians: found?.yawRadians,
                                   faceSizePixels: size, thresholds: thresholds)
+        }
+        if let model {
+            for (index, face) in faces.faces.enumerated() {
+                states[index].model = try await model.verdict(preview: uprightPreview, faceBounds: face.normalizedBounds)
+            }
         }
         return EyeStateResult(
             algorithmVersion: EyeStateResult.algorithmVersion,
@@ -58,6 +65,7 @@ nonisolated struct EyeStateAnalyzer: Sendable {
             previewWidth: faces.previewWidth,
             previewHeight: faces.previewHeight,
             faces: states,
+            model: model?.identity,
         )
     }
 

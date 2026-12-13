@@ -56,6 +56,32 @@ class EvaluateEyeStateTests(unittest.TestCase):
             self.assertEqual(evaluator.main([str(path)]), 2)
         self.assertIn("No labels yet", output.getvalue())
 
+    def test_face_tables_compare_each_method_per_face(self):
+        handle = tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False)
+        handle.write("file,face,eye,aperture,width_px,yaw,predicted,reason,face_aperture,face_model,face_state,label\n"
+                     # Closed face the aperture reads open and the model catches.
+                     "a.ARW,0,left,0.30,20,0,open,,open,closed,closed,closed\n"
+                     "a.ARW,0,right,0.28,20,0,open,,open,closed,closed,\n"
+                     # Open face, no model answer.
+                     "b.ARW,0,left,0.30,20,0,open,,open,,open,open\n"
+                     "b.ARW,0,right,0.30,20,0,open,,open,,open,open\n"
+                     # Unlabeled face is skipped.
+                     "c.ARW,0,left,0.05,20,0,closed,,closed,closed,closed,\n")
+        handle.close()
+        rows, _ = evaluator.read_rows(handle.name)
+        tables = evaluator.face_tables(rows)
+        self.assertEqual(tables["Aperture"]["closed"], {"open": 1, "closed": 0, "unknown": 0})
+        self.assertEqual(tables["Model"]["closed"], {"open": 0, "closed": 1, "unknown": 0})
+        self.assertEqual(tables["Model"]["open"], {"open": 0, "closed": 0, "unknown": 1})
+        self.assertEqual(tables["Final"]["open"], {"open": 1, "closed": 0, "unknown": 0})
+        with redirect_stdout(io.StringIO()) as output:
+            evaluator.main([handle.name])
+        self.assertIn("Per face", output.getvalue())
+
+    def test_old_sheets_have_no_face_tables(self):
+        rows, _ = evaluator.read_rows(write(["a.ARW,0,left,0.3,20,0,open,,open\n"]))
+        self.assertEqual(evaluator.face_tables(rows), {})
+
     def test_report_prints_table_and_suggestion(self):
         path = write([
             "a.ARW,0,left,0.05,20,0,closed,,closed\n",

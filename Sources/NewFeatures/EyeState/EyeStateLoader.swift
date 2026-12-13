@@ -4,7 +4,8 @@ import PhotoAnalysisKit
 
 /// What RawCull provides to the loader. Keeping these as closures lets the feature use
 /// only public APIs; in RawCull they are `BurstCloseUpIdentity.revision`, the face loader's
-/// preview decode, and `BurstDetectedFaceLoader.shared.evidence(for:)`.
+/// preview decode, `BurstDetectedFaceLoader.shared.evidence(for:)`, and the installed Qwen
+/// model when there is one.
 nonisolated struct EyeStateSources: Sendable {
     /// File identity that changes when the source changes.
     let revision: @Sendable (URL) -> String
@@ -12,6 +13,9 @@ nonisolated struct EyeStateSources: Sendable {
     let preview: @Sendable (URL) async throws -> CGImage
     /// Face evidence for that preview.
     let faceEvidence: @Sendable (URL) async throws -> FaceEvidenceResult
+    /// The model to judge eyes with, or nil for aperture only. Asked on every load, so
+    /// installing or removing the model takes effect without restarting.
+    var model: @Sendable () -> EyeStateModel? = { nil }
 }
 
 nonisolated enum EyeStateLoaderError: Error, Equatable {
@@ -36,7 +40,8 @@ actor EyeStateLoader {
     /// Cache only; never decodes. For People Ranking's candidate order.
     nonisolated func cachedEyeStates(for url: URL) -> EyeStateResult? {
         let revision = sources.revision(url)
-        let signature = EyeStateCache.signature(sourceRevision: revision, thresholds: analyzer.thresholds)
+        let signature = EyeStateCache.signature(sourceRevision: revision, thresholds: analyzer.thresholds,
+                                                model: sources.model()?.identity)
         guard let cached = cache.load(for: url, signature: signature), sources.revision(url) == revision else { return nil }
         return cached
     }
@@ -49,27 +54,29 @@ actor EyeStateLoader {
             nextPrune = now.addingTimeInterval(24 * 60 * 60)
         }
         let revision = sources.revision(url)
-        let signature = EyeStateCache.signature(sourceRevision: revision, thresholds: analyzer.thresholds)
+        let model = sources.model()
+        let signature = EyeStateCache.signature(sourceRevision: revision, thresholds: analyzer.thresholds, model: model?.identity)
         let faces = try await sources.faceEvidence(url)
         if let cached = cache.load(for: url, signature: signature, faceDetectorRevision: faces.detectorRevision,
                                    previewWidth: faces.previewWidth, previewHeight: faces.previewHeight) {
             return cached
         }
-        let result = try await Self.analyze(url, faces: faces, sources: sources, analyzer: analyzer)
+        let result = try await Self.analyze(url, faces: faces, sources: sources, analyzer: analyzer, model: model)
         guard sources.revision(url) == revision else { throw EyeStateLoaderError.sourceChanged }
         try? cache.save(result, for: url, signature: signature)
         return result
     }
 
     @concurrent private nonisolated static func analyze(_ url: URL, faces: FaceEvidenceResult, sources: EyeStateSources,
-                                                        analyzer: EyeStateAnalyzer) async throws -> EyeStateResult {
+                                                        analyzer: EyeStateAnalyzer, model: EyeStateModel?) async throws -> EyeStateResult {
         // Frames without faces need no preview and no Vision pass.
         guard !faces.faces.isEmpty else {
             return EyeStateResult(algorithmVersion: EyeStateResult.algorithmVersion, thresholds: analyzer.thresholds,
                                   landmarksRevision: EyeStateAnalyzer.landmarksRevision, faceDetectorRevision: faces.detectorRevision,
-                                  previewWidth: faces.previewWidth, previewHeight: faces.previewHeight, faces: [])
+                                  previewWidth: faces.previewWidth, previewHeight: faces.previewHeight, faces: [],
+                                  model: model?.identity)
         }
         let preview = try await sources.preview(url)
-        return try await analyzer.analyze(preview, faces: faces)
+        return try await analyzer.analyze(preview, faces: faces, model: model)
     }
 }

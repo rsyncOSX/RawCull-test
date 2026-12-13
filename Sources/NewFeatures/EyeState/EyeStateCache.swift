@@ -17,15 +17,18 @@ nonisolated struct EyeStateCache: Sendable {
         let thresholds: EyeStateThresholds
         let landmarksRevision: Int
         let operatingSystem: String
+        /// `EyeStateModel.identity`, or nil for aperture only.
+        let model: String?
     }
 
-    static func signature(sourceRevision: String, thresholds: EyeStateThresholds = .initial) -> Signature {
+    static func signature(sourceRevision: String, thresholds: EyeStateThresholds = .initial, model: String? = nil) -> Signature {
         Signature(
             sourceRevision: sourceRevision,
             algorithmVersion: EyeStateResult.algorithmVersion,
             thresholds: thresholds,
             landmarksRevision: EyeStateAnalyzer.landmarksRevision,
             operatingSystem: ProcessInfo.processInfo.operatingSystemVersionString,
+            model: model,
         )
     }
 
@@ -43,6 +46,7 @@ nonisolated struct EyeStateCache: Sendable {
               record.signature == signature,
               record.result.algorithmVersion == signature.algorithmVersion,
               record.result.thresholds == signature.thresholds,
+              record.result.model == signature.model,
               faceDetectorRevision.map({ record.result.faceDetectorRevision == $0 }) ?? true,
               previewWidth.map({ record.result.previewWidth == $0 }) ?? true,
               previewHeight.map({ record.result.previewHeight == $0 }) ?? true

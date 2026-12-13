@@ -17,6 +17,8 @@ RELEASE_CLIP ?= $(RELEASE_MODELS)/CLIP-DataComp
 RELEASE_TEST_DERIVED_DATA ?= $(PWD)/build/ReleaseTests
 INPUT_PROBE_OUTPUT ?= /tmp/rawcull-combined-input-probe
 EYESTATE_OUTPUT ?= /tmp/rawcull-eye-state
+# Qwen bundle for eye state; set EYESTATE_QWEN= (empty) for aperture only.
+EYESTATE_QWEN ?= $(RELEASE_QWEN)
 
 .PHONY: test build newfeatures-test eyestatetest test-scripts check-drift models \
 	combinedinputstest releasesharpnesstest releaseafcomparison \
@@ -32,12 +34,14 @@ build:
 newfeatures-test:
 	swift test --filter NewFeaturesTests
 
-# Eye state on real photos (NewFeatures). Needs raw files (ARW, NEF, CR2, CR3, ...) with people in RELEASE_CATALOG.
+# Eye state on real photos (NewFeatures). Needs raw files (ARW, NEF, CR2, CR3, ...) with people in RELEASE_CATALOG;
+# uses Qwen from EYESTATE_QWEN when set.
 # Writes eye-state-report.json and eye-state-labels.csv to EYESTATE_OUTPUT.
 eyestatetest:
 	TEST_RUNNER_RAWCULL_NEWFEATURE_EYESTATE_RUN=1 \
 	TEST_RUNNER_RAWCULL_NEWFEATURE_EYESTATE_DIRECTORY="$(RELEASE_CATALOG)" \
 	TEST_RUNNER_RAWCULL_NEWFEATURE_EYESTATE_OUTPUT="$(EYESTATE_OUTPUT)" \
+	TEST_RUNNER_RAWCULL_NEWFEATURE_EYESTATE_QWEN="$(EYESTATE_QWEN)" \
 	$(XCODE_TEST) -configuration Debug -only-testing:NewFeaturesTests/EyeStateRealPhotoTests
 
 # Script tests (temporary fixtures and mocked xcodebuild; no photos or models needed).
