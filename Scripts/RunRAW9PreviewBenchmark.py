@@ -55,6 +55,8 @@ def main():
         with (out / f"{mode}.jsonl").open("w") as stdout, (out / f"{mode}.stderr.log").open("w") as stderr:
             run([binary, args.folder.resolve(), mode, args.files, 1 if mode.startswith("validate") else args.passes, out], stdout=stdout, stderr=stderr)
         rows = [json.loads(line) for line in (out / f"{mode}.jsonl").read_text().splitlines()]
+        if not rows:
+            raise SystemExit(f"{mode}: the benchmark wrote no samples; see {out / f'{mode}.stderr.log'}")
         summaries[mode] = {"samples": len(rows), "delivery_ms_median": statistics.median(row["delivery_ms"] for row in rows),
             "delivery_ms_min": min(row["delivery_ms"] for row in rows), "delivery_ms_max": max(row["delivery_ms"] for row in rows),
             "materialized_ms_median": statistics.median(row["materialized_ms"] for row in rows),

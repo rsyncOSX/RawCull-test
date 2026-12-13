@@ -76,11 +76,15 @@ def main():
     if not paths:
         parser.error("No run journals found")
     runs, cancellation = {}, {}
-    for path in paths:
-        runs[path.parent.name] = analyze([json.loads(line) for line in path.read_text().splitlines()], args.threshold_ms)
-        cancel = path.with_name("cancellation-events.jsonl")
-        if cancel.exists():
-            cancellation[path.parent.name] = analyze([json.loads(line) for line in cancel.read_text().splitlines()], args.threshold_ms)
+    try:
+        for path in paths:
+            runs[path.parent.name] = analyze([json.loads(line) for line in path.read_text().splitlines()], args.threshold_ms)
+            cancel = path.with_name("cancellation-events.jsonl")
+            if cancel.exists():
+                cancellation[path.parent.name] = analyze([json.loads(line) for line in cancel.read_text().splitlines()],
+                                                         args.threshold_ms)
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as error:
+        parser.error(f"Malformed source-load journal: {error!r}")
     if not any(run["count"] for run in runs.values()):
         parser.error("No source-load diagnostics; run with --source-diagnostics")
     print(json.dumps({"runs": runs, "cancellation": cancellation,

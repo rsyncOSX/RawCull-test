@@ -7,11 +7,16 @@ import RawParserKit
 
 @main struct RAW9PreviewBenchmark {
     static func main() async throws {
-        let folder = URL(fileURLWithPath: CommandLine.arguments[1])
-        let mode = CommandLine.arguments[2]
-        let limit = Int(CommandLine.arguments[3])!
-        let passes = Int(CommandLine.arguments[4])!
-        let scratch = URL(fileURLWithPath: CommandLine.arguments[5])
+        let arguments = CommandLine.arguments
+        guard arguments.count == 6, let limit = Int(arguments[3]), limit > 0,
+              let passes = Int(arguments[4]), passes > 0 else {
+            FileHandle.standardError.write(Data("usage: raw9-preview-benchmark <folder> <mode> <files > 0> <passes > 0> <scratch>\n".utf8))
+            exit(2)
+        }
+        let folder = URL(fileURLWithPath: arguments[1])
+        let mode = arguments[2]
+        let scratch = URL(fileURLWithPath: arguments[5], isDirectory: true)
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         let files = try Array(FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension.lowercased() == "arw" }.sorted { $0.path < $1.path }.prefix(limit))
         guard !files.isEmpty else { throw CocoaError(.fileReadNoSuchFile) }

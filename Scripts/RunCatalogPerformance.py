@@ -95,8 +95,13 @@ def summarize(output, runs):
             failures.append(f"Run {run}: unreadable results: {error}")
             continue
         cancellation_path = path.with_name("cancellation-results.json")
-        raw_runs.append({"run": run, **result,
-                         "cancellation": json.loads(cancellation_path.read_text()) if cancellation_path.exists() else None})
+        cancellation = None
+        if cancellation_path.exists():
+            try:
+                cancellation = json.loads(cancellation_path.read_text())
+            except (OSError, ValueError) as error:
+                failures.append(f"Run {run}: unreadable cancellation results: {error}")
+        raw_runs.append({"run": run, **result, "cancellation": cancellation})
         phases = {metric["phase"] for metric in result["metrics"]}
         for missing in sorted(REQUIRED_PHASES - phases):
             failures.append(f"Run {run}: missing phase {missing}")

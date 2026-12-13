@@ -46,7 +46,10 @@ def profiler_fingerprint(path):
     rows = 0
     with tempfile.TemporaryDirectory(prefix="rawcull-refs-") as temporary:
         with closing(sqlite3.connect(str(Path(temporary) / "refs.sqlite"))) as refs, path.open("rb") as stream:
-            refs.execute("CREATE TABLE refs (id TEXT PRIMARY KEY, digest TEXT)")
+            # A throwaway index: no journal or fsync, and the inserts share one implicit transaction.
+            refs.execute("PRAGMA journal_mode=OFF")
+            refs.execute("PRAGMA synchronous=OFF")
+            refs.execute("CREATE TABLE refs (id TEXT PRIMARY KEY, digest TEXT) WITHOUT ROWID")
             stack = []
             elements = []
             for event, element in ET.iterparse(stream, events=("start", "end")):

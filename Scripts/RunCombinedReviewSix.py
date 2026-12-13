@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import subprocess
 import tempfile
 import threading
@@ -54,9 +55,26 @@ def select_names(directory, frozen=False):
                   if path.is_file() and path.suffix.lower() == '.arw')
 
 
+FROZEN_HASHES = 'Docs/CombinedReviewRegression/six-arw-inputs.json'
+
+
+def load_frozen_hashes(path, parser):
+    """The frozen name -> SHA-256 map; a clear usage error instead of a traceback."""
+    try:
+        expected = json.loads(path.read_text())
+    except FileNotFoundError:
+        parser.error(f'--frozen needs {FROZEN_HASHES}, which does not exist in this checkout.')
+    except (OSError, ValueError) as error:
+        parser.error(f'Cannot read {FROZEN_HASHES}: {error}')
+    if not isinstance(expected, dict):
+        parser.error(f'{FROZEN_HASHES} must be a JSON object of file name to SHA-256.')
+    return expected
+
+
 def _main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--directory', type=Path, required=True, help='Directory containing input ARW files')
+    parser.add_argument('--directory', type=Path, required=True,
+                        help='Directory of input ARW files; every ARW in it is reviewed unless --frozen is given')
     parser.add_argument('--models', type=Path, default=Path.home() / 'ModelAssets/Release/Models')
     parser.add_argument('--output', type=Path, help='New output directory; default: unique directory in /private/tmp')
     parser.add_argument('--packages', type=Path, help='Existing Swift package cache (optional)')
@@ -69,7 +87,7 @@ def _main():
     names = select_names(args.directory, args.frozen)
     if not names:
         parser.error('At least one ARW file is required in the selected directory.')
-    expected = json.loads((repository / 'Docs/CombinedReviewRegression/six-arw-inputs.json').read_text()) if args.frozen else {}
+    expected = load_frozen_hashes(repository / FROZEN_HASHES, parser) if args.frozen else {}
     inventory = {}
     for name in names:
         source = args.directory / name
@@ -80,6 +98,8 @@ def _main():
             for chunk in iter(lambda: stream.read(1024 * 1024), b''):
                 digest.update(chunk)
         inventory[name] = digest.hexdigest()
+        if args.frozen and name not in expected:
+            parser.error(f'Frozen fixture has no hash for {name}: {FROZEN_HASHES}')
         if args.frozen and digest.hexdigest() != expected[name]:
             parser.error(f'RAW differs from frozen fixture: {name}')
     models = {'QWEN': args.models / 'Qwen/qwen3_vl_2b', 'SAM3': args.models / 'SAM3', 'CLIP': args.models / 'CLIP-DataComp'}
@@ -108,7 +128,7 @@ def _main():
     for key, value in settings.items():
         environment['TEST_RUNNER_' + key] = value
     # RawCull-test: the Swift package's scheme replaces RawCull.xcodeproj / scheme RawCull.
-    command = ['xcodebuild', 'test', '-scheme', 'RawCull-test', '-destination', 'platform=macOS',
+    command = ['xcodebuild', 'test', '-scheme', 'RawCull-test', '-destination', f'platform=macOS,arch={platform.machine()}',
                '-onlyUsePackageVersionsFromResolvedFile', '-enableCodeCoverage', 'NO', '-parallel-testing-enabled', 'NO',
                '-only-testing:RawCullTests/CombinedReviewRealModelTests',
                '-derivedDataPath', '/private/tmp/RawCull-test-evaluation-build', '-resultBundlePath', str(output.parent / (output.name + '.xcresult')),

@@ -3,7 +3,7 @@
 
 PYTHON ?= python3
 SCHEME = RawCull-test
-DESTINATION = platform=macOS,arch=arm64
+DESTINATION = platform=macOS,arch=$(shell uname -m)
 XCODE_TEST = xcodebuild test -scheme $(SCHEME) -destination '$(DESTINATION)' \
 	-onlyUsePackageVersionsFromResolvedFile -enableCodeCoverage NO -parallel-testing-enabled NO
 # Release builds need testability for @testable import RawCull.
@@ -14,7 +14,7 @@ RELEASE_MODELS ?= $(HOME)/ModelAssets/Release/Models
 RELEASE_QWEN ?= $(RELEASE_MODELS)/Qwen/qwen3_vl_2b
 RELEASE_SAM3 ?= $(RELEASE_MODELS)/SAM3
 RELEASE_CLIP ?= $(RELEASE_MODELS)/CLIP-DataComp
-RELEASE_TEST_DERIVED_DATA ?= $(PWD)/build/ReleaseTests
+RELEASE_TEST_DERIVED_DATA ?= $(CURDIR)/build/ReleaseTests
 INPUT_PROBE_OUTPUT ?= /tmp/rawcull-combined-input-probe
 EYESTATE_OUTPUT ?= /tmp/rawcull-eye-state
 # Qwen bundle for eye state; set EYESTATE_QWEN= (empty) for aperture only.
@@ -67,7 +67,7 @@ combinedinputstest:
 	TEST_RUNNER_RAWCULL_INPUT_PROBE_RUN=1 \
 	TEST_RUNNER_RAWCULL_INPUT_PROBE_MODELS="$(RELEASE_MODELS)" \
 	TEST_RUNNER_RAWCULL_INPUT_PROBE_OUTPUT="$(INPUT_PROBE_OUTPUT)" \
-	TEST_RUNNER_RAWCULL_INPUT_PROBE_REPOSITORY="$(PWD)" \
+	TEST_RUNNER_RAWCULL_INPUT_PROBE_REPOSITORY="$(CURDIR)" \
 	$(XCODE_TEST) -configuration Debug \
 		-only-testing:RawCullReleaseTests/CombinedReviewInputProbe
 
@@ -109,7 +109,7 @@ combinedselectiontest:
 	TEST_RUNNER_RAWCULL_COMBINED_REVIEW_QWEN="$(RELEASE_QWEN)" \
 	$(XCODE_TEST) -only-testing:RawCullTests/CombinedReviewRealModelTests
 
-# Full Combined Review regression: make combined-review CATALOG=/path REVIEW_ARGS='--output /tmp/x'
+# Full Combined Review regression on every ARW in CATALOG: make combined-review CATALOG=/path REVIEW_ARGS='--output /tmp/x'
 REVIEW_ARGS ?=
 combined-review:
 	@test -n "$(CATALOG)" || (echo 'Set CATALOG to a folder containing ARW files'; exit 1)

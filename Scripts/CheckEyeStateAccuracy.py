@@ -88,7 +88,11 @@ def main(argv=None):
     parser.add_argument("--min-closed-caught", type=int, default=10)
     parser.add_argument("--max-open-closed", type=int, default=0)
     args = parser.parse_args(argv)
-    code, lines = check(args.sheet, args.labels, args.min_closed_caught, args.max_open_closed)
+    try:
+        code, lines = check(args.sheet, args.labels, args.min_closed_caught, args.max_open_closed)
+    except (OSError, ValueError, KeyError, csv.Error) as error:
+        print(f"Cannot read the label sheet: {error!r}", file=sys.stderr)
+        return 2
     print("\n".join(lines))
     return code
 

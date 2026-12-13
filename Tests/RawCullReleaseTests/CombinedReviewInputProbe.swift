@@ -174,7 +174,8 @@
                                                            inputCount: context + 1, maxContextLength: context) == 0)
             // Exercise the actual Foundation Models adapter with an over-context prompt.
             print("Input probe: Qwen short response passed; testing exhausted context")
-            let exhaustedContextOutcome: String
+            // Only the model call sits in do/catch, so a failed expectation is reported once.
+            let exhaustedContext: Result<String, any Error>
             do {
                 let exhausted = try await LanguageModelSession(model: vlm).respond(
                     options: GenerationOptions(maximumResponseTokens: 16),
@@ -182,9 +183,16 @@
                     Attachment(image)
                     String(repeating: " word", count: context + 100)
                 }
-                try #require(exhausted.content.isEmpty)
-                exhaustedContextOutcome = "empty response"
+                exhaustedContext = .success(exhausted.content)
             } catch {
+                exhaustedContext = .failure(error)
+            }
+            let exhaustedContextOutcome: String
+            switch exhaustedContext {
+            case let .success(content):
+                try #require(content.isEmpty, "Exhausted context produced a response: \(content)")
+                exhaustedContextOutcome = "empty response"
+            case let .failure(error):
                 // Foundation Models converts zero generated tokens into a no-response
                 // error; its wording differs between OS releases. Do not accept unrelated failures.
                 let description = String(describing: error)
@@ -194,7 +202,7 @@
                 ]
                 try #require(noResponseMessages.contains { description.contains($0) },
                              "Unexpected exhausted-context error: \(String(reflecting: error))")
-                exhaustedContextOutcome = String(describing: error)
+                exhaustedContextOutcome = description
             }
             try #require(engine.processedTokenCount == 0)
             // RawCull's own response bounds are enforced even before a model is loaded.

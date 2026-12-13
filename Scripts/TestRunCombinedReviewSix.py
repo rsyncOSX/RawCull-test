@@ -76,6 +76,33 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(runner.select_names(root), ['a.ARW', 'b.ARW', 'c.arw', 'd.ARW', 'e.ARW', 'f.ARW', 'g.ARW'])
             self.assertEqual(runner.select_names(root, frozen=True), runner.NAMES)
 
+    def test_frozen_without_hash_file_is_a_usage_error(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name in runner.NAMES:
+                (root / name).write_bytes(b'raw')
+            arguments = ['runner', '--directory', str(root), '--frozen', '--preflight-only']
+            with patch('sys.argv', arguments), patch.object(Path, 'read_text', side_effect=FileNotFoundError), \
+                    patch.object(runner.subprocess, 'run') as run, contextlib.redirect_stderr(io.StringIO()) as stderr:
+                with self.assertRaises(SystemExit) as raised:
+                    runner._main()
+            self.assertEqual(raised.exception.code, 2)
+            self.assertIn('six-arw-inputs.json', stderr.getvalue())
+            run.assert_not_called()
+
+    def test_frozen_hash_file_without_a_name_is_a_usage_error(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name in runner.NAMES:
+                (root / name).write_bytes(b'raw')
+            arguments = ['runner', '--directory', str(root), '--frozen', '--preflight-only']
+            with patch('sys.argv', arguments), patch.object(Path, 'read_text', return_value='{}'), \
+                    contextlib.redirect_stderr(io.StringIO()) as stderr:
+                with self.assertRaises(SystemExit) as raised:
+                    runner._main()
+            self.assertEqual(raised.exception.code, 2)
+            self.assertIn('no hash for', stderr.getvalue())
+
     def test_empty_directory_fails_before_xcode(self):
         with tempfile.TemporaryDirectory() as temporary:
             with patch('sys.argv', ['runner', '--directory', temporary]), patch.object(runner.subprocess, 'run') as run, \

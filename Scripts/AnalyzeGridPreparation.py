@@ -57,7 +57,10 @@ def main():
     paths = sorted(args.benchmark.glob("run-*/results.json"))
     if not paths:
         parser.error("No run-*/results.json found")
-    result = {path.parent.name: analyze(json.loads(path.read_text())["metrics"]) for path in paths}
+    try:
+        result = {path.parent.name: analyze(json.loads(path.read_text())["metrics"]) for path in paths}
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as error:
+        parser.error(f"Malformed benchmark results: {error!r}")
     print(json.dumps({"runs": result, "notes":
                      "Grid durations include any lazy decode triggered by drawing. Sums may overlap; not CPU time. "
                      "RAM is cleared between these benchmark passes; counts do not imply app cache misses."},

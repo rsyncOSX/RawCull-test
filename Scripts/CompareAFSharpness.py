@@ -64,7 +64,11 @@ def main():
     for item in manifest["images"]:
         values = {}
         if "crop" in item:
-            image = cv2.imread(str(args.dataset / item["crop"]), cv2.IMREAD_COLOR)
+            dataset = args.dataset.resolve()
+            crop_path = (dataset / item["crop"]).resolve()
+            if not crop_path.is_relative_to(dataset):
+                raise ValueError(f"Crop path leaves the dataset: {item['crop']}")
+            image = cv2.imread(str(crop_path), cv2.IMREAD_COLOR)
             if image is None:
                 raise ValueError(f"Unreadable crop: {item['crop']}")
             gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY).astype(np.float64)

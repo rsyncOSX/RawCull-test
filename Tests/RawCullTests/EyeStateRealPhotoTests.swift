@@ -35,9 +35,11 @@ struct EyeStateRealPhotoTests {
             faceEvidence: { url in try await faceAnalyzer.analyze(preview(url)) },
             model: { model },
         )
-        // A private cache directory: the run never reads or writes RawCull's own caches.
-        let cacheDirectory = output.appendingPathComponent("cache", isDirectory: true)
-        try? FileManager.default.removeItem(at: cacheDirectory)
+        // A private, empty cache for this run only: it never reads or writes RawCull's own caches,
+        // and never touches anything already in the output directory.
+        let cacheDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("rawcull-eye-state-cache-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: cacheDirectory) }
         let loader = EyeStateLoader(sources: sources, cache: EyeStateCache(directory: cacheDirectory))
 
         var report = Report(catalog: catalog.path, thresholds: .initial, landmarksRevision: EyeStateAnalyzer.landmarksRevision,

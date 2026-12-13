@@ -118,8 +118,8 @@ def main():
     args = parser.parse_args()
     try:
         result = validate(catalog_events(args.xml))
-    except (OSError, ValueError, ET.ParseError, sqlite3.Error) as error:
-        result = {'status': 'failed', 'errors': [str(error)]}
+    except (OSError, ValueError, KeyError, IndexError, TypeError, ET.ParseError, sqlite3.Error) as error:
+        result = {'status': 'failed', 'errors': [repr(error) if isinstance(error, (KeyError, IndexError)) else str(error)]}
     print(json.dumps(result, indent=2))
     return 0 if result['status'] == 'passed' else 1
 

@@ -42,6 +42,21 @@ class CatalogPerformanceRunnerTests(unittest.TestCase):
             }))
             self.assertEqual(len(runner.summarize(root, 1)["failures"]), len(runner.REQUIRED_PHASES))
 
+    def test_unreadable_cancellation_results_are_reported_not_raised(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "run-1").mkdir()
+            metrics = [{"phase": phase, "milliseconds": 1, "succeeded": True, "detail": ""}
+                       for phase in runner.REQUIRED_PHASES]
+            (root / "run-1" / "results.json").write_text(json.dumps({
+                "metrics": metrics, "resources": [], "counts": {}, "peakSaves": 0,
+            }))
+            (root / "run-1" / "cancellation-results.json").write_text("{truncated")
+            summary = runner.summarize(root, 1)
+            self.assertEqual(len(summary["failures"]), 1)
+            self.assertIn("unreadable cancellation results", summary["failures"][0])
+            self.assertIsNone(summary["runs"][0]["cancellation"])
+
     def test_failure_details_and_percentile_survive_summary(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

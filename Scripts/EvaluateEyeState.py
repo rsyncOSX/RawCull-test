@@ -143,7 +143,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("labels", type=Path, help="eye-state-labels.csv with the label column filled in")
     args = parser.parse_args(argv)
-    code, lines = report(args.labels)
+    try:
+        code, lines = report(args.labels)
+    except (OSError, ValueError, KeyError, csv.Error) as error:
+        print(f"Cannot read the label sheet: {error!r}", file=sys.stderr)
+        return 2
     print("\n".join(lines))
     return code
 

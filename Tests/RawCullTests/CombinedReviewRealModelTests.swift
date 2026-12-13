@@ -39,7 +39,8 @@ struct CombinedReviewRealModelTests {
         let bytes = try encoder.encode(diagnostic)
         Attachment.record(String(decoding: bytes, as: UTF8.self), named: "combined-review-probe.json")
         if let output = environment["RAWCULL_COMBINED_REVIEW_OUTPUT"] {
-            let outputURL = FileManager.default.temporaryDirectory.appendingPathComponent(URL(fileURLWithPath: output).lastPathComponent)
+            let outputURL = URL(fileURLWithPath: output)
+            try FileManager.default.createDirectory(at: outputURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try bytes.write(to: outputURL, options: .atomic)
             print("Combined Review probe diagnostic: " + outputURL.path)
         }
@@ -213,7 +214,10 @@ struct CombinedReviewRealModelTests {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let bytes = try encoder.encode(diagnostic)
         Attachment.record(String(decoding: bytes, as: UTF8.self), named: "combined-selection-arw-probe.json")
-        try bytes.write(to: FileManager.default.temporaryDirectory.appendingPathComponent("combined-selection-arw-probe.json"), options: .atomic)
+        let diagnosticURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("combined-selection-arw-probe-\(UUID().uuidString).json")
+        try bytes.write(to: diagnosticURL, options: .atomic)
+        print("Combined selection probe diagnostic: " + diagnosticURL.path)
         #expect(feature.results.count == 6)
         #expect(feature.results.allSatisfy { $0.report != nil || !$0.failures.isEmpty })
         #expect(run.work.filter { $0.stage == .report }.allSatisfy { $0.state.terminal })

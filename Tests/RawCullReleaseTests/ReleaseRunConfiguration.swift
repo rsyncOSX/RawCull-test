@@ -10,20 +10,14 @@ nonisolated enum ReleaseRunError: Error, LocalizedError {
 
 nonisolated struct ReleaseRunConfiguration {
     let directory: URL
-    let qwenPath: String?
-    let samPath: String?
-    let modelRoots: [URL]
 
-    init(environment: [String: String]) {
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        directory = URL(fileURLWithPath: environment["RAWCULL_RELEASE_DIRECTORY"] ?? home.appendingPathComponent("Downloads").path, isDirectory: true)
-        qwenPath = environment["RAWCULL_RELEASE_QWEN"].flatMap { $0.isEmpty ? nil : $0 }
-        samPath = environment["RAWCULL_RELEASE_SAM3"].flatMap { $0.isEmpty ? nil : $0 }
-        modelRoots = [
-            home.appendingPathComponent("ModelAssets/Release/Models"),
-            home.appendingPathComponent("Library/Application Support/RawCull/Models"),
-            home.appendingPathComponent("Library/Containers/no.blogspot.RawCull/Data/Library/Application Support/RawCull/Models")
-        ]
+    /// The catalog comes only from RAWCULL_RELEASE_DIRECTORY (the Makefile's RELEASE_CATALOG):
+    /// the tests scan it and write their reports into it, so there is no silent fallback folder.
+    init(environment: [String: String]) throws {
+        guard let path = environment["RAWCULL_RELEASE_DIRECTORY"], !path.isEmpty else {
+            throw ReleaseRunError.message("Set RELEASE_CATALOG to a folder of ARW files (RAWCULL_RELEASE_DIRECTORY is not set).")
+        }
+        directory = URL(fileURLWithPath: path, isDirectory: true)
     }
 
     static func discoverARWFiles(in directory: URL) throws -> [URL] {
@@ -33,17 +27,5 @@ nonisolated struct ReleaseRunConfiguration {
                 return try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
             }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
-    }
-
-    func modelURL(override: String?, relativePath: String, option: String) throws -> URL {
-        let candidates = override.map { [URL(fileURLWithPath: $0, isDirectory: true)] }
-            ?? modelRoots.map { $0.appendingPathComponent(relativePath, isDirectory: true) }
-        for url in candidates {
-            var isDirectory: ObjCBool = false
-            if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), isDirectory.boolValue {
-                return url
-            }
-        }
-        throw ReleaseRunError.message("Model bundle missing. Set \(option)=\"/path/to/model\" when invoking make releastest. Checked: \(candidates.map(\.path).joined(separator: ", "))")
     }
 }

@@ -47,7 +47,7 @@ Checks the installed bundles under `~/ModelAssets/Release/Models`.
 | `make qwentest IMAGE=/path/photo.ARW` | The installed Qwen answers one vision request (about 45 s) |
 | `make combinedreviewtest IMAGE=/path/photo.ARW` | Single-image Combined Review with Qwen, SAM 3 and CLIP |
 | `make combinedselectiontest RELEASE_CATALOG=/path` | Six-ARW source probe and bounded comparison |
-| `make combined-review CATALOG=/path REVIEW_ARGS='--output /tmp/x'` | `Scripts/RunCombinedReviewSix.py` |
+| `make combined-review CATALOG=/path REVIEW_ARGS='--output /tmp/x'` | `Scripts/RunCombinedReviewSix.py`: Combined Review of every ARW in the folder |
 | `make catalog-performance CATALOG=/path PERF_ARGS='--output /tmp/x'` | `Scripts/RunCatalogPerformance.py` |
 | `make test-scripts` | The 11 script tests: mocked xcodebuild and temporary fixtures, no photos or models. The OpenCV crop test skips unless `cv2` and `numpy` are installed: `make test-scripts PYTHON=/path/to/python3` |
 | `make eyestatetest RELEASE_CATALOG=/path` | Eye state for every face in a catalog of raw files with people, with Qwen when installed; writes a report and a labeling sheet. See [Docs/Features/EyeState.md](Docs/Features/EyeState.md) |
@@ -80,13 +80,8 @@ the standalone Swift diagnostics run exactly as described in
 
 Known limitation, inherited from RawCull: `RunCombinedReviewSix.py --frozen` reads
 `Docs/CombinedReviewRegression/six-arw-inputs.json`, and that file doesn't exist in
-RawCull either.
-
-Known failure, also inherited from RawCull: on macOS 27.2.1, `make combinedinputstest`
-fails one expectation in `verify installed inputs` (`CombinedReviewInputProbe.swift:190`).
-The test expects the exact Foundation Models error text "Session ended without producing a
-response" when Qwen's context is exhausted. RawCull's own `make combinedinputstest` fails at
-the same check (line 189). All other probe steps run against the installed models.
+RawCull either. Without it, `--frozen` stops with a usage error. Without `--frozen`, the
+runner reviews every ARW in the folder, not only six.
 
 ## Keeping in sync with RawCull
 

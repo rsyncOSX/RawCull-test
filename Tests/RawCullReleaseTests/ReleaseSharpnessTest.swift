@@ -10,7 +10,7 @@ import UniformTypeIdentifiers
 struct ReleaseSharpnessTest {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["RAWCULL_RELEASE_SHARPNESS_RUN"] == "1"))
     func `analyze catalog`() async throws {
-        let config = ReleaseRunConfiguration(environment: ProcessInfo.processInfo.environment)
+        let config = try ReleaseRunConfiguration(environment: ProcessInfo.processInfo.environment)
         let files = try ReleaseRunConfiguration.discoverARWFiles(in: config.directory)
         try #require(!files.isEmpty, "No regular ARW files found in \(config.directory.path)")
         let reportURL = config.directory.appendingPathComponent("RawCull-Sharpness-\(UUID().uuidString).md")
@@ -195,7 +195,7 @@ nonisolated struct ReleaseSharpnessScenario {
 extension ReleaseSharpnessTest {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["RAWCULL_AF_COMPARISON_RUN"] == "1"))
     func `export AF comparison dataset`() async throws {
-        let run = ReleaseRunConfiguration(environment: ProcessInfo.processInfo.environment)
+        let run = try ReleaseRunConfiguration(environment: ProcessInfo.processInfo.environment)
         let files = try ReleaseRunConfiguration.discoverARWFiles(in: run.directory)
         try #require(!files.isEmpty)
         let output = run.directory.appendingPathComponent("AF-Comparison-" + UUID().uuidString)

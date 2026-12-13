@@ -174,10 +174,15 @@
         static func rgba(_ image: CGImage) throws -> [UInt8] {
             var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
             let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
-            let context = try #require(CGContext(data: &bytes, width: image.width, height: image.height,
-                                                 bitsPerComponent: 8, bytesPerRow: image.width * 4, space: space,
-                                                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            // The context draws only while the buffer pointer is valid.
+            let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+                guard let context = CGContext(data: buffer.baseAddress, width: image.width, height: image.height,
+                                              bitsPerComponent: 8, bytesPerRow: image.width * 4, space: space,
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+                context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+                return true
+            }
+            try #require(drawn)
             return bytes
         }
 
