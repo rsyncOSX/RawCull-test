@@ -1,7 +1,8 @@
 # Feature: eye state per detected face
 
 Status: **implemented in RawCull-test, first calibration done.** Thresholds version 2 come
-from 150 labeled eyes in 62 ARW files (see Calibration below).
+from 150 labeled eyes in 62 ARW files. When Qwen is installed it judges each face and the
+aperture is the fallback (see Calibration below).
 
 ## Goal
 
@@ -39,7 +40,11 @@ and a detail score, but no landmarks. The feature adds one Vision pass per frame
 4. **Per-face state:** closed if either eye is closed; otherwise open if either eye is open;
    otherwise unknown. One closed eye is a culling defect, and a turned face with one visible
    open eye still counts as open.
-5. **People Ranking:** frames whose single face has closed eyes move after all other frames.
+5. **Model check (when Qwen is installed):** each face's eye-line crop (a square as wide as
+   the face, centered 40% down the face box) goes to Qwen with a one-word question, open or
+   closed (`EyeStateModel`). A clear answer decides the face; anything else leaves the aperture
+   result. It runs outside the Vision gate, one face at a time, about 0.8 s per face.
+6. **People Ranking:** frames whose single face has closed eyes move after all other frames.
    Each group keeps RawCull's existing face-detail order. Unknown never moves a frame, and if
    every frame has closed eyes the order is unchanged.
 
@@ -57,10 +62,11 @@ RawCull without changes:
 | `EyeStateCache.swift` | Disposable on-disk cache, keyed like `FaceEvidenceCache` |
 | `EyeStateLoader.swift` | Cache-first loading; RawCull supplies preview decoding, face evidence and file identity |
 | `EyeAwarePeopleRanking.swift` | The People Ranking adjustment |
+| `EyeStateModel.swift` | The Qwen question, eye-line crop and answer parsing; RawCull supplies the model as a closure |
 | `EyeStateBadge.swift` | The face-strip badge (SwiftUI) |
 
 Tests: `Tests/NewFeaturesTests/EyeState/`. They cover geometry, thresholds, accuracy on the
-labeled sheet (no photos needed), the per-face policy, coordinate conversion, the Vision pass
+labeled sheet (no photos needed), the model check with a fake model, the per-face policy, coordinate conversion, the Vision pass
 on an image without faces, the cache, the ranking adjustment, the badge presentation, and an
 opt-in run on real photos.
 
@@ -76,10 +82,14 @@ other brands are a source of test faces, not a supported catalog.
 make eyestatetest RELEASE_CATALOG=/path/to/people-photos
 ```
 
-It writes to `EYESTATE_OUTPUT` (default `/tmp/rawcull-eye-state`):
+It judges faces with Qwen from `EYESTATE_QWEN` (default `RELEASE_QWEN`; set
+`EYESTATE_QWEN=` for aperture only) and writes to `EYESTATE_OUTPUT` (default
+`/tmp/rawcull-eye-state`):
 
-- `eye-state-report.json`: every face, both eyes, aperture, width, yaw, state and reason;
-- `eye-state-labels.csv`: one row per eye, with an empty `label` column.
+- `eye-state-report.json`: every face, both eyes, aperture, width, yaw, the model's answer,
+  and the aperture and final states;
+- `eye-state-labels.csv`: one row per eye, with the face's aperture, model and final states,
+  and an empty `label` column.
 
 To calibrate:
 
@@ -88,8 +98,9 @@ To calibrate:
    ```bash
    python3 -B Scripts/EvaluateEyeState.py /tmp/rawcull-eye-state/eye-state-labels.csv
    ```
-   It prints how the current thresholds do on your labels (a confusion table), and the
-   aperture cut that separates your labels best. Put better values in
+   It prints how the current thresholds do on your labels (a confusion table), a per-face
+   table for the aperture, the model and the final state, and the aperture cut that separates
+   your labels best. Put better values in
    `EyeStateThresholds.initial` and bump its `version`, which also invalidates cached results.
 
 ## Calibration
@@ -112,14 +123,41 @@ current thresholds on every `make test`, and fails if open faces called closed r
 closed faces caught fall below 9, or open faces decided fall below 44. To recalibrate, label a
 new run, add its sheet next to this one, and update the floors and this table together.
 
+### Qwen
+
+Closed eyes that Vision outlines as open (heads turned, looking down, laughing) can't be caught
+by any aperture threshold: their contours measure 0.21–0.35, inside the open range. Pixel
+darkness inside the eye, Vision's landmark precision, head pitch and Vision's capture quality
+didn't separate them either, and CLIP scored no better than chance. Qwen3-VL 2B did. Per face,
+`make eyestatetest` with Qwen on the same 75 labeled faces (19 closed):
+
+| Method | closed → closed | closed → open | closed → unknown | open → closed | open → open | open → unknown |
+|---|---|---|---|---|---|---|
+| Aperture (version 2) | 9 | 5 | 5 | 1 | 43 | 12 |
+| **Qwen on the eye-line crop (final)** | **10** | 9 | 0 | **0** | **56** | 0 |
+
+(The aperture row differs by one open face from the table above, which is computed from the
+rounded values in the saved sheet.) Qwen never called an open face closed and always answered.
+It still misses 9 closed faces: tiny or blurry ones and eyes squeezed shut in laughter.
+
+Its answers on borderline faces are unstable: an experiment on slightly larger crops of the
+same photos caught 13, and three faces flipped between the runs. Asking about the face crop as
+well would catch one more for twice the time. The model check has no photo-free regression
+test; recheck it with `make eyestatetest` and the per-face table after changing the prompt,
+the crop or the model, and bump `EyeStateModel.promptVersion`.
+
 ## Moving it into RawCull
 
 1. Copy `Sources/NewFeatures/EyeState/` to `RawCull/Intelligence/EyeState/`, and the tests to
    `RawCullTests/`.
 2. **Face strip** (`BurstDetectedFacesView.swift`):
    - Add `static let eyeStates = EyeStateLoader(sources: …)` next to `BurstDetectedFaceLoader`.
-     Its sources are `BurstCloseUpIdentity.revision`, the loader's `decodePreview`, and
-     `BurstDetectedFaceLoader.shared.evidence(for:)`.
+     Its sources are `BurstCloseUpIdentity.revision`, the loader's `decodePreview`,
+     `BurstDetectedFaceLoader.shared.evidence(for:)`, and `model:`, which returns an
+     `EyeStateModel` wrapping the app's `QwenInferenceRuntime.respond` while Qwen is installed
+     and validated (nil otherwise). Its name is the Qwen model name.
+   - Qwen takes about 0.8 s per face, so load eye states after the face crops are shown, not
+     before; the badge shows "Eyes…" until then.
    - In `load(_:)`, fetch `eyeStates(for:)` alongside the face crops and keep it in the loaded state.
    - In `cropTile`, show `EyeStateBadge(face: result.face(face.id))` under each human face crop.
 3. **People Ranking** (`PeopleRankingPreview.swift`):
@@ -134,10 +172,13 @@ new run, add its sheet next to this one, and update the floors and this table to
 
 - **Thresholds:** 0.13 and 0.17 rest on one labeling pass by Claude from face crops, with
   37 closed eyes. Check the labels and add photos with real blinks before trusting them further.
-- **Closed eyes read as open:** eyes closed while looking down or laughing sometimes get an
-  open-looking contour from Vision (apertures 0.28–0.35). No aperture threshold catches these.
-- **No yaw:** Vision returned no yaw for any face, so the `faceTurned` rule never fires and
-  profiles or bowed heads get readings from eyes that aren't visible.
+- **Closed eyes read as open:** without Qwen, eyes closed while looking down or laughing get
+  an open-looking contour from Vision. With Qwen, 9 of 19 closed faces still read open.
+- **Qwen stability:** borderline answers flip on small changes to the crop. More labeled
+  blinks are needed before trusting its 10 of 19.
+- **No yaw:** the landmarks pass returns no yaw, so the `faceTurned` rule never fires.
+  A `VNDetectFaceRectanglesRequest` does return it, but applying the rule at 0.6 rad would make
+  13 correctly open faces unknown; treating only the far eye as unknown is gentler.
 - **One eye closed:** treated as closed (a wink or a half blink is usually a reject).
   Change `EyeStatePolicy.combine` if you'd rather call it unknown.
 - **Squinting and smiles** narrow the eyes and can land in the ambiguous band. Labeling
