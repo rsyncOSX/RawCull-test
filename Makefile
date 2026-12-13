@@ -22,7 +22,7 @@ EYESTATE_QWEN ?= $(RELEASE_QWEN)
 
 .PHONY: test build eyestatetest eyestatecheck test-scripts check-drift models \
 	combinedinputstest releasesharpnesstest releaseafcomparison \
-	combinedreviewtest combinedselectiontest combined-review catalog-performance
+	combinedreviewtest combinedselectiontest combined-review catalog-performance qwentest
 
 # Fast tests: everything that needs no photos or models (opt-in tests are skipped).
 test:
@@ -83,6 +83,14 @@ releaseafcomparison:
 	TEST_RUNNER_RAWCULL_RELEASE_DIRECTORY="$(RELEASE_CATALOG)" \
 	$(XCODE_RELEASE_TEST) -only-testing:RawCullReleaseTests/ReleaseSharpnessTest \
 		-derivedDataPath "$(RELEASE_TEST_DERIVED_DATA)"
+
+# Installed Qwen answers one vision request: make qwentest IMAGE=/path/to/photo.ARW
+qwentest:
+	@test -n "$(IMAGE)" || (echo 'Set IMAGE to a photo file'; exit 1)
+	TEST_RUNNER_RAWCULL_QWEN_RUN=1 \
+	TEST_RUNNER_RAWCULL_QWEN_BUNDLE="$(RELEASE_QWEN)" \
+	TEST_RUNNER_RAWCULL_QWEN_IMAGE="$(IMAGE)" \
+	$(XCODE_TEST) -configuration Debug -only-testing:RawCullTests/QwenRealModelTests
 
 # Single image Combined Review: make combinedreviewtest IMAGE=/path/to/photo.ARW
 combinedreviewtest:

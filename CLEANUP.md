@@ -13,7 +13,7 @@ None of them depends on anything that moves out.
 
 | Item | Why it stays |
 |---|---|
-| `RawCullTests` (except `CombinedReviewRealModelTests.swift`) | Unit and Smoke tests for the app itself, hosted in the app |
+| `RawCullTests` (except `CombinedReviewRealModelTests.swift` and one test in `QwenFeatureTests.swift`) | Unit and Smoke tests for the app itself, hosted in the app |
 | `Smoke.xctestplan`, `RawCull.xctestplan`, `TestManifests/SmokeTests.txt` | `make test-smoke`, part of `make release-check` |
 | `Performance.xctestplan`, `TestManifests/PerformanceTests.txt` | `make test-performance`: concurrency and Vision indexing stress tests inside `RawCullTests` (not the catalog benchmark) |
 | `Scripts/release.sh` | Archive, sign and upload |
@@ -63,6 +63,7 @@ PhotoAnalysisKit `v1.4.3`.
 | RawCull item | Notes |
 |---|---|
 | `RawCullTests/CombinedReviewRealModelTests.swift` | Opt-in, installed models; in RawCull-test `Tests/RawCullTests` |
+| `Local Qwen model answers a general vision request` in `RawCullTests/QwenFeatureTests.swift` | Opt-in, installed Qwen; in RawCull-test `Tests/RawCullTests/QwenRealModelTests.swift` (`make qwentest`). Remove only this test: the other 8 Qwen tests are fast Smoke tests and stay |
 | `RawCullPerformanceTests/` (whole folder, 4 files) | Catalog benchmark; in RawCull-test `Tests/RawCullPerformanceTests` |
 | Xcode target `RawCullPerformanceTests` | Delete the target in Xcode (removes its `project.pbxproj` entries) |
 | Scheme `RawCullPerformance.xcscheme` | Only runs `RawCullPerformanceTests` |
@@ -141,6 +142,11 @@ On a new branch:
      Scripts/TestRunnerPrivacy.py
    ```
    Skip any `git rm` path that Xcode already removed in step 3.
+   ✅ Done on RawCull branch `move-qwen-model-test`: in `RawCullTests/QwenFeatureTests.swift`,
+   the opt-in test `Local Qwen model answers a general vision request` (it read
+   `QWEN_PHASE3_BUNDLE` and `QWEN_PHASE3_IMAGE`) is deleted, with the unused `makeFile(name:)`,
+   `QwenDrainProbe` and imports. The file's other 8 tests stay in `TestManifests/SmokeTests.txt`,
+   and `SMOKE_EXPECTED_TESTS` in the Makefile went from 386 to 385.
 5. In the Makefile, remove the six targets and the variables listed under "Makefile targets",
    along with their `.PHONY` entries. Everything from the comment
    "Opt-in, hostless Release integration" through `releaseafcomparison` goes.
@@ -156,6 +162,8 @@ On a new branch:
    - `RawCull/Intelligence/BurstAnalysis/PeopleRankingPreview.swift:4`: the comment refers to
      `Scripts/EvaluatePeopleRanking.py`. Change it to `RawCull-test/Scripts/EvaluatePeopleRanking.py`.
      This is a comment, so RawCull-test's copy becomes `changed` in `check-drift`; copy it again.
+   - ✅ `README.md`: the paragraph that called `QwenFeatureTests` opt-in is gone, and the
+     RawCull-test table lists `make qwentest` (branch `move-qwen-model-test`).
    - `RawCullTests/TEST_ARCHITECTURE.md`: replace "Opt-in local Release integration"
      (around line 158) with a pointer to RawCull-test. It describes `make releastest`,
      which no longer exists.

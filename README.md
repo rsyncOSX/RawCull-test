@@ -16,7 +16,7 @@ tests need: 76 of RawCull's 355 source files.
 | Path | Contents |
 |---|---|
 | `Sources/RawCull` | Copies of RawCull production files under their original relative paths (`RawCull/X.swift` → `Sources/RawCull/X.swift`). They're byte-identical except `BurstCloseUpIdentity.swift`, an excerpt. |
-| `Tests/RawCullTests` | `CombinedReviewRealModelTests` (Qwen, SAM 3, CLIP), the People Ranking suite, and the eye-state suites: four copied from RawCull, plus the calibration test and the real-photo run. |
+| `Tests/RawCullTests` | `CombinedReviewRealModelTests` (Qwen, SAM 3, CLIP), `QwenRealModelTests` (one vision request on the installed Qwen), the People Ranking suite, and the eye-state suites: four copied from RawCull, plus the calibration test and the real-photo run. |
 | `Tests/RawCullReleaseTests` | Release sharpness and AF comparison, plus the Combined Review input-contract probes. Details in [Docs/ReleaseTests.md](Docs/ReleaseTests.md). |
 | `Tests/RawCullPerformanceTests` | Real ARW catalog benchmark. |
 | `Tests/Fixtures` | Saved measurements and labels for photo-free tests (eye state). |
@@ -44,6 +44,7 @@ Checks the installed bundles under `~/ModelAssets/Release/Models`.
 | `make combinedinputstest` | Qwen/CLIP input-contract probes on the installed models |
 | `make releasesharpnesstest RELEASE_CATALOG=/path` | Sharpness scoring on a catalog of ARW files |
 | `make releaseafcomparison RELEASE_CATALOG=/path` | AF comparison dataset export |
+| `make qwentest IMAGE=/path/photo.ARW` | The installed Qwen answers one vision request (about 45 s) |
 | `make combinedreviewtest IMAGE=/path/photo.ARW` | Single-image Combined Review with Qwen, SAM 3 and CLIP |
 | `make combinedselectiontest RELEASE_CATALOG=/path` | Six-ARW source probe and bounded comparison |
 | `make combined-review CATALOG=/path REVIEW_ARGS='--output /tmp/x'` | `Scripts/RunCombinedReviewSix.py` |
