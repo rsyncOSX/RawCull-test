@@ -27,7 +27,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/rsyncOSX/PhotoAIKit.git", revision: "26647c62d9933968d92bd00b162290cdd7c78fee"),
-        .package(url: "https://github.com/rsyncOSX/PhotoAnalysisKit.git", revision: "0f8f047bacbcbef2e0ba4e0a07277f9870d71705"),
+        .package(url: "https://github.com/rsyncOSX/PhotoAnalysisKit.git", revision: "88c7fa67348607063d47d588b922b056195dc542"),
         .package(url: "https://github.com/rsyncOSX/RawParserKit", revision: "26df4abc2178d5c07d08f3883d84d0648f5141d3"),
         .package(url: "https://github.com/rsyncOSX/RawCullCore.git", revision: "ea8ac2fc6611949af2b55ec433456bfe502cf886"),
         .package(url: "https://github.com/rsyncOSX/PhotoEvidenceKit.git", revision: "32910ddeccf869dcb95282d7fdd43465ba8c0f49"),
