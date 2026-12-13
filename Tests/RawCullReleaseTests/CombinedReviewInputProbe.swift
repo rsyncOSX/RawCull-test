@@ -185,9 +185,15 @@
                 try #require(exhausted.content.isEmpty)
                 exhaustedContextOutcome = "empty response"
             } catch {
-                // On this OS, the Foundation Models session converts zero generated
-                // tokens into a no-response error. Do not accept unrelated failures.
-                try #require(String(describing: error).contains("Session ended without producing a response"))
+                // Foundation Models converts zero generated tokens into a no-response
+                // error; its wording differs between OS releases. Do not accept unrelated failures.
+                let description = String(describing: error)
+                let noResponseMessages = [
+                    "Session ended without producing a response",
+                    "The model produced an empty response"
+                ]
+                try #require(noResponseMessages.contains { description.contains($0) },
+                             "Unexpected exhausted-context error: \(String(reflecting: error))")
                 exhaustedContextOutcome = String(describing: error)
             }
             try #require(engine.processedTokenCount == 0)
