@@ -4,23 +4,22 @@ A test bench for [RawCull](../RawCull). Its two uses:
 
 1. **Run RawCull's performance and AI-model tests** on the AI models already
    installed for RawCull, without building the app.
-2. **Build new features** in `Sources/NewFeatures` and test them on real photos and
-   models until they're complete. Then move them into RawCull. See
-   [Docs/NewFeatures.md](Docs/NewFeatures.md).
+2. **Test RawCull features on real photos and installed models**, with the same code at the
+   same relative paths as RawCull. Eye state is the first: see
+   [Docs/Features/EyeState.md](Docs/Features/EyeState.md).
 
 It's a Swift package (macOS 27, Swift 6). It contains only the RawCull code those
-tests need: 66 of RawCull's 345 source files.
+tests need: 76 of RawCull's 355 source files.
 
 ## Layout
 
 | Path | Contents |
 |---|---|
 | `Sources/RawCull` | Copies of RawCull production files under their original relative paths (`RawCull/X.swift` → `Sources/RawCull/X.swift`). They're byte-identical except `BurstCloseUpIdentity.swift`, an excerpt. |
-| `Sources/NewFeatures` | Features under development, using the same compiler settings as the app. |
-| `Tests/RawCullTests` | `CombinedReviewRealModelTests` (Qwen, SAM 3, CLIP) and the People Ranking suite. |
+| `Tests/RawCullTests` | `CombinedReviewRealModelTests` (Qwen, SAM 3, CLIP), the People Ranking suite, and the eye-state suites: four copied from RawCull, plus the calibration test and the real-photo run. |
 | `Tests/RawCullReleaseTests` | Release sharpness and AF comparison, plus the Combined Review input-contract probes. Details in [Docs/ReleaseTests.md](Docs/ReleaseTests.md). |
 | `Tests/RawCullPerformanceTests` | Real ARW catalog benchmark. |
-| `Tests/NewFeaturesTests` | Tests for staged features. |
+| `Tests/Fixtures` | Saved measurements and labels for photo-free tests (eye state). |
 | `Scripts` | The performance, AI-model and people runners and analyzers, copied from RawCull's `Scripts`. |
 
 The library target is named `RawCull`, so tests keep using `@testable import RawCull`.
@@ -49,8 +48,9 @@ Checks the installed bundles under `~/ModelAssets/Release/Models`.
 | `make combinedselectiontest RELEASE_CATALOG=/path` | Six-ARW source probe and bounded comparison |
 | `make combined-review CATALOG=/path REVIEW_ARGS='--output /tmp/x'` | `Scripts/RunCombinedReviewSix.py` |
 | `make catalog-performance CATALOG=/path PERF_ARGS='--output /tmp/x'` | `Scripts/RunCatalogPerformance.py` |
-| `make test-scripts` | The 9 script tests: mocked xcodebuild and temporary fixtures, no photos or models. The OpenCV crop test skips unless `cv2` and `numpy` are installed: `make test-scripts PYTHON=/path/to/python3` |
-| `make eyestatetest RELEASE_CATALOG=/path` | Eye state for every face in a catalog of ARW files with people; writes a report and a labeling sheet. See [Docs/Features/EyeState.md](Docs/Features/EyeState.md) |
+| `make test-scripts` | The 11 script tests: mocked xcodebuild and temporary fixtures, no photos or models. The OpenCV crop test skips unless `cv2` and `numpy` are installed: `make test-scripts PYTHON=/path/to/python3` |
+| `make eyestatetest RELEASE_CATALOG=/path` | Eye state for every face in a catalog of raw files with people, with Qwen when installed; writes a report and a labeling sheet. See [Docs/Features/EyeState.md](Docs/Features/EyeState.md) |
+| `make eyestatecheck` | `eyestatetest` on the labeled catalog, then fails if Qwen's accuracy drops below the saved floors |
 | `make check-drift` | Lists which copied files differ from `../RawCull` |
 
 [Docs/ReleaseTests.md](Docs/ReleaseTests.md) explains the release-test commands in detail:
@@ -69,7 +69,7 @@ the standalone Swift diagnostics run exactly as described in
 
 | File | Change |
 |---|---|
-| `Scripts/RunCombinedReviewSix.py`, `RunCatalogPerformance.py` | `xcodebuild -scheme RawCull-test-Package` replaces the RawCull project, scheme and test plan. The catalog runner's harness hash now covers `Package.swift` and `Package.resolved`. |
+| `Scripts/RunCombinedReviewSix.py`, `RunCatalogPerformance.py` | `xcodebuild -scheme RawCull-test` replaces the RawCull project, scheme and test plan. The catalog runner's harness hash now covers `Package.swift` and `Package.resolved`. |
 | `Scripts/RunRAW9PreviewBenchmark.py` | Uses the `Sources/RawCull/...` path and the root `Package.resolved`. |
 | `Scripts/TestRunCatalogPerformance.py` | Expects the package scheme and the `RawCullPerformanceTests/CatalogPerformanceTests` target instead of the `RawCullPerformance` scheme. The other 8 script tests are unchanged copies from RawCull `version-3.5.4`. |
 | `Scripts/RunCatalogPerformance.py`, `Tests/RawCullPerformanceTests/*` | The `navigation.*` phase (and its unit test) is removed. It drives `RawCullViewModel`, which pulls in most of the app. Run that phase in RawCull. |

@@ -177,6 +177,8 @@ the only home for the performance, installed-model and real-photo tests.
 
 ## After cleanup: the working loop
 
-1. Develop a feature in RawCull-test `Sources/NewFeatures` (see `Docs/NewFeatures.md`).
-2. When it's complete, move it into RawCull, and run RawCull's release tests there.
+1. Build a feature in RawCull. Copy its code here under the same relative path (`RawCull/X.swift` →
+   `Sources/RawCull/X.swift`) and test it on real photos and installed models, as eye state does
+   (see `Docs/Features/EyeState.md`).
+2. When it's complete, run RawCull's release tests there.
 3. After RawCull changes, run `make check-drift` in RawCull-test and copy the changed files again.

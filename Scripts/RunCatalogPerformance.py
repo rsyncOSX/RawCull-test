@@ -323,7 +323,7 @@ def main(argv=None):
         # Explicitly disable an inherited opt-in value; Xcode forwards TEST_RUNNER_ variables.
         environment.pop("RAWCULL_CATALOG_PERFORMANCE_RUN", None)
         # RawCull-test: the Swift package's scheme replaces the RawCullPerformance scheme and test plan.
-        command = ["xcodebuild", "test", "-scheme", "RawCull-test-Package",
+        command = ["xcodebuild", "test", "-scheme", "RawCull-test",
                    "-destination", f"platform=macOS,arch={platform.machine()}", "-configuration", "Release",
                    "-only-testing:RawCullPerformanceTests/CatalogPerformanceTests",
                    "-parallel-testing-enabled", "NO", "-enableCodeCoverage", "NO",

@@ -114,7 +114,7 @@ class CatalogPerformanceRunnerTests(unittest.TestCase):
                 self.assertNotIn("RAWCULL_CATALOG_PERFORMANCE_SOURCE_DIAGNOSTICS", environment)
                 self.assertIn("Release", command)
                 # RawCull-test: the package scheme replaces RawCull's RawCullPerformance scheme.
-                self.assertIn("RawCull-test-Package", command)
+                self.assertIn("RawCull-test", command)
                 self.assertIn("-only-testing:RawCullPerformanceTests/CatalogPerformanceTests", command)
                 self.assertEqual(environment["TEST_RUNNER_RAWCULL_CATALOG_PERFORMANCE_INPUT"], str(catalog.resolve()))
                 directory = output / "run-1"

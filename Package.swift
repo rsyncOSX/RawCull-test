@@ -24,7 +24,6 @@ let package = Package(
     platforms: [.macOS("27.0")],
     products: [
         .library(name: "RawCull", targets: ["RawCull"]),
-        .library(name: "NewFeatures", targets: ["NewFeatures"]),
     ],
     dependencies: [
         .package(url: "https://github.com/rsyncOSX/PhotoAIKit.git", revision: "26647c62d9933968d92bd00b162290cdd7c78fee"),
@@ -50,27 +49,6 @@ let package = Package(
                 .product(name: "PhotoEvidenceEngine", package: "PhotoEvidenceKit"),
             ],
             swiftSettings: productionSettings
-        ),
-        // Staging area for features under development (see Docs/NewFeatures.md).
-        // Same settings as RawCull so finished code moves into the app unchanged.
-        .target(
-            name: "NewFeatures",
-            dependencies: [
-                "RawCull",
-                .product(name: "PhotoAnalysisKit", package: "PhotoAnalysisKit"),
-                .product(name: "PhotoEvidenceContracts", package: "PhotoEvidenceKit"),
-                .product(name: "PhotoEvidenceEngine", package: "PhotoEvidenceKit"),
-            ],
-            swiftSettings: productionSettings
-        ),
-        .testTarget(
-            name: "NewFeaturesTests",
-            dependencies: [
-                "NewFeatures",
-                "RawCull",
-                .product(name: "PhotoAnalysisKit", package: "PhotoAnalysisKit"),
-            ],
-            swiftSettings: testSettings
         ),
         // Installed-model Combined Review runner (Scripts/RunCombinedReviewSix.py).
         .testTarget(

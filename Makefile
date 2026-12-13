@@ -2,7 +2,7 @@
 # Targets mirror RawCull's Makefile; the Swift package scheme replaces RawCull.xcodeproj.
 
 PYTHON ?= python3
-SCHEME = RawCull-test-Package
+SCHEME = RawCull-test
 DESTINATION = platform=macOS,arch=arm64
 XCODE_TEST = xcodebuild test -scheme $(SCHEME) -destination '$(DESTINATION)' \
 	-onlyUsePackageVersionsFromResolvedFile -enableCodeCoverage NO -parallel-testing-enabled NO
@@ -20,7 +20,7 @@ EYESTATE_OUTPUT ?= /tmp/rawcull-eye-state
 # Qwen bundle for eye state; set EYESTATE_QWEN= (empty) for aperture only.
 EYESTATE_QWEN ?= $(RELEASE_QWEN)
 
-.PHONY: test build newfeatures-test eyestatetest eyestatecheck test-scripts check-drift models \
+.PHONY: test build eyestatetest eyestatecheck test-scripts check-drift models \
 	combinedinputstest releasesharpnesstest releaseafcomparison \
 	combinedreviewtest combinedselectiontest combined-review catalog-performance
 
@@ -31,17 +31,14 @@ test:
 build:
 	swift build --build-tests
 
-newfeatures-test:
-	swift test --filter NewFeaturesTests
-
 # Eye state on real photos (RawCull's Intelligence/EyeState). Needs raw files (ARW, NEF, CR2, CR3, ...) with people in RELEASE_CATALOG;
 # uses Qwen from EYESTATE_QWEN when set.
 # Writes eye-state-report.json and eye-state-labels.csv to EYESTATE_OUTPUT.
 eyestatetest:
-	TEST_RUNNER_RAWCULL_NEWFEATURE_EYESTATE_RUN=1 \
-	TEST_RUNNER_RAWCULL_NEWFEATURE_EYESTATE_DIRECTORY="$(RELEASE_CATALOG)" \
-	TEST_RUNNER_RAWCULL_NEWFEATURE_EYESTATE_OUTPUT="$(EYESTATE_OUTPUT)" \
-	TEST_RUNNER_RAWCULL_NEWFEATURE_EYESTATE_QWEN="$(EYESTATE_QWEN)" \
+	TEST_RUNNER_RAWCULL_EYESTATE_RUN=1 \
+	TEST_RUNNER_RAWCULL_EYESTATE_DIRECTORY="$(RELEASE_CATALOG)" \
+	TEST_RUNNER_RAWCULL_EYESTATE_OUTPUT="$(EYESTATE_OUTPUT)" \
+	TEST_RUNNER_RAWCULL_EYESTATE_QWEN="$(EYESTATE_QWEN)" \
 	$(XCODE_TEST) -configuration Debug -only-testing:RawCullTests/EyeStateRealPhotoTests
 
 # Eye-state accuracy with Qwen on the labeled catalog (opt-in; needs the photos and Qwen).

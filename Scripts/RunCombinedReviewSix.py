@@ -108,7 +108,7 @@ def _main():
     for key, value in settings.items():
         environment['TEST_RUNNER_' + key] = value
     # RawCull-test: the Swift package's scheme replaces RawCull.xcodeproj / scheme RawCull.
-    command = ['xcodebuild', 'test', '-scheme', 'RawCull-test-Package', '-destination', 'platform=macOS',
+    command = ['xcodebuild', 'test', '-scheme', 'RawCull-test', '-destination', 'platform=macOS',
                '-onlyUsePackageVersionsFromResolvedFile', '-enableCodeCoverage', 'NO', '-parallel-testing-enabled', 'NO',
                '-only-testing:RawCullTests/CombinedReviewRealModelTests',
                '-derivedDataPath', '/private/tmp/RawCull-test-evaluation-build', '-resultBundlePath', str(output.parent / (output.name + '.xcresult')),

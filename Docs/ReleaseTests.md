@@ -6,7 +6,7 @@ RawCull-test, where these tests now live. Run every command from the RawCull-tes
 **What differs from RawCull:**
 
 - **No Xcode project or test plans.** `RawCullReleaseTests` is a test target of the Swift
-  package, run with `xcodebuild -scheme RawCull-test-Package`. The `ReleaseSharpness`
+  package, run with `xcodebuild -scheme RawCull-test`. The `ReleaseSharpness`
   and `ReleaseObjects` test plans are gone; the Makefile selects suites with `-only-testing`.
 - **Production code comes from `Sources/RawCull`.** The tests use `@testable import RawCull`
   instead of compiling production files into the target. Release runs add
@@ -33,7 +33,7 @@ access to Downloads is denied, grant it in System Settings → Privacy & Securit
 To run only the sharpness contract tests, without photos:
 
 ```sh
-xcodebuild test -scheme RawCull-test-Package -configuration Release \
+xcodebuild test -scheme RawCull-test -configuration Release \
   -destination 'platform=macOS,arch=arm64' -onlyUsePackageVersionsFromResolvedFile \
   -derivedDataPath build/ReleaseTests ENABLE_TESTABILITY=YES \
   -only-testing:RawCullReleaseTests/ReleaseSharpnessTest

@@ -6,15 +6,15 @@ import Testing
 
 /// Opt-in run on real photos, wired to RawCull's own preview decode, file identity and
 /// face detection, exactly as the face strip would use them. Run with `make eyestatetest`.
-/// With RAWCULL_NEWFEATURE_EYESTATE_QWEN set to an installed Qwen bundle, faces are also
+/// With RAWCULL_EYESTATE_QWEN set to an installed Qwen bundle, faces are also
 /// judged by Qwen, as RawCull would when Qwen is installed.
 @Suite("Eye state on real photos")
 struct EyeStateRealPhotoTests {
-    @Test(.enabled(if: ProcessInfo.processInfo.environment["RAWCULL_NEWFEATURE_EYESTATE_RUN"] == "1"))
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["RAWCULL_EYESTATE_RUN"] == "1"))
     func `measure eye state for every face in a catalog`() async throws {
         let environment = ProcessInfo.processInfo.environment
-        let catalog = try URL(fileURLWithPath: #require(environment["RAWCULL_NEWFEATURE_EYESTATE_DIRECTORY"]), isDirectory: true)
-        let output = try URL(fileURLWithPath: #require(environment["RAWCULL_NEWFEATURE_EYESTATE_OUTPUT"]), isDirectory: true)
+        let catalog = try URL(fileURLWithPath: #require(environment["RAWCULL_EYESTATE_DIRECTORY"]), isDirectory: true)
+        let output = try URL(fileURLWithPath: #require(environment["RAWCULL_EYESTATE_OUTPUT"]), isDirectory: true)
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
         let files = try Self.rawFiles(in: catalog)
         try #require(!files.isEmpty, "No raw files (\(Self.rawExtensions.sorted().joined(separator: ", "))) directly in \(catalog.path)")
@@ -27,7 +27,7 @@ struct EyeStateRealPhotoTests {
             guard let image = try ReviewEmbeddedPreviewLoader().load(request)?.image else { throw CocoaError(.fileReadCorruptFile) }
             return image
         }
-        let model = try await Self.qwenModel(path: environment["RAWCULL_NEWFEATURE_EYESTATE_QWEN"])
+        let model = try await Self.qwenModel(path: environment["RAWCULL_EYESTATE_QWEN"])
         print("Eye state model: \(model?.identity ?? "none, aperture only")")
         let sources = EyeStateSources(
             revision: { BurstCloseUpIdentity.revision($0) },
