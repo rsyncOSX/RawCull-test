@@ -54,12 +54,12 @@ struct EyeStateRealPhotoTests {
                                           faces: eyes.faces.map { face in
                                               .init(eyes: face, bounds: faces.faces.first { $0.id == face.id }?.normalizedBounds,
                                                     localDetail: faces.faces.first { $0.id == face.id }?.localDetail)
-                                          }, error: nil))
+                                          }, error: nil, modelError: eyes.modelError))
                 details.append(faces.faces.count == 1 ? faces.faces[0].localDetail : nil)
                 states.append(eyes.singleFaceState)
             } catch {
                 report.files.append(.init(file: url.lastPathComponent, previewWidth: nil, previewHeight: nil, faces: [],
-                                          error: String(describing: error)))
+                                          error: String(describing: error), modelError: nil))
                 details.append(nil)
                 states.append(nil)
             }
@@ -75,6 +75,7 @@ struct EyeStateRealPhotoTests {
             + "closed \(faces.count { $0.state == .closed }), unknown \(faces.count { $0.state == .unknown })")
         print("Eye state report: \(output.path)")
         #expect(report.files.allSatisfy { $0.error == nil }, "Some files failed; see eye-state-report.json")
+        #expect(report.files.allSatisfy { $0.modelError == nil }, "Qwen failed on some files; see modelError in eye-state-report.json")
     }
 
     /// Qwen wired the way RawCull would wire it; nil when no path is given. A path that
@@ -148,6 +149,8 @@ struct EyeStateRealPhotoTests {
             let previewHeight: Int?
             let faces: [Face]
             let error: String?
+            /// Why Qwen couldn't judge this file's faces; they fell back to the aperture.
+            let modelError: String?
         }
 
         struct Ranking: Encodable {
