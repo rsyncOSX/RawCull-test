@@ -57,7 +57,8 @@ struct EyeStateRealPhotoTests {
                                                     localDetail: faces.faces.first { $0.id == face.id }?.localDetail)
                                           }, error: nil, modelError: eyes.modelError))
                 details.append(faces.faces.count == 1 ? faces.faces[0].localDetail : nil)
-                states.append(eyes.singleFaceState)
+                // Single-face frames only, matching `details` above.
+                states.append(eyes.faces.count == 1 ? eyes.frameState : nil)
             } catch {
                 report.files.append(.init(file: url.lastPathComponent, previewWidth: nil, previewHeight: nil, faces: [],
                                           error: String(describing: error), modelError: nil))
