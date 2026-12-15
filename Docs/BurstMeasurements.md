@@ -34,11 +34,21 @@ group with Vision instead, run the script directly without `--clip`.
 ### Prepare a card
 
 1. Copy a whole card to a new folder. Delete nothing.
-2. Open the folder in RawCull. **Before burst analysis**, press **X** on every frame that
-   is too soft to keep. Leave frames you dislike for another reason, such as pose,
-   unmarked: every frame without a reject counts as sharp enough.
-3. Choose **File → Export Ratings to XMP…**. A reject is written as `xmp:Rating` -1 in a
-   sidecar beside the photo.
+2. Open the folder in RawCull and mark the soft frames **before burst analysis**, in
+   **Grid View** or **Loupe View**, not in the burst lists. After the analysis RawCull
+   orders the frames and shows badges such as *Sharpest*, which can influence you.
+   - Select one photo and press **Z** to see it at actual pixels with the focus point.
+     Thumbnails are too small to judge sharpness.
+   - Too soft to keep: press **X**. RawCull marks it and moves to the next photo, in the
+     zoomed view too.
+   - Sharp enough: go to the next photo without marking it. Leave frames you dislike for
+     another reason, such as pose, unmarked too. Every frame without a reject counts as
+     sharp enough.
+   - Select one photo at a time: with several selected in the grid, **X** rejects them all.
+   - Judge by the photo, not by the Sharpness value in the info panel.
+3. When you have been through the whole card, choose **File → Export Ratings to XMP…**. A reject is written as `xmp:Rating` -1 in a
+   sidecar beside the photo. Burst analysis in the app after this doesn't affect the
+   result.
 4. Run:
 
    ```bash
