@@ -68,9 +68,9 @@ the standalone Swift diagnostics run exactly as described in
 [RawCull's Scripts/README.md](../RawCull/Scripts/README.md).
 `RunRAW9PreviewBenchmark.py` now compiles `Sources/RawCull/Model/Handlers/RAWPreviewRenderer.swift`.
 
-`Scripts/MeasureBurstAgreement.py` makes the same comparison from RawCull's own saved
-ratings and burst analyses. Both compare choices among the frames you kept, so if rejects
-are already deleted the result says little about finding unusable frames.
+[Docs/BurstMeasurements.md](Docs/BurstMeasurements.md) is the guide to `burst-agreement`,
+`soft-frames` and `Scripts/MeasureBurstAgreement.py`: how to prepare the photos, read the
+results and use the options.
 
 `BurstAgreementExport.swift` repeats the app's default scoring settings and three small
 steps from `SharpnessScoringModel`, `SimilarityBurstGroupingModel` and

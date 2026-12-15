@@ -1,0 +1,140 @@
+# Burst measurements
+
+Two questions about RawCull's burst ranking, answered on your own photos:
+
+| Question | Command | Your input |
+|---|---|---|
+| Can the sharpness score find soft frames? | `make soft-frames` | Soft frames rejected in RawCull and exported to XMP |
+| Does RawCull's pick match the photo you chose? | `make burst-agreement` | Photos tagged or exported in DxO PhotoLab |
+
+Both run RawCull's own scoring, grouping and ranking code with the app's default
+settings. They only read photos and sidecars. Run every command from the RawCull-test
+folder.
+
+## Before you measure
+
+Check that the copied code matches the RawCull version you want to measure:
+
+```bash
+make check-drift
+```
+
+No line may start with `changed`. If one does, copy that file from RawCull first, or you
+measure the old code. `missing` and `excerpt` lines are normal.
+
+The check can't see the scoring settings and the three small steps that
+`BurstAgreementExport.swift` repeats from the app. Compare those by hand when RawCull's
+scoring defaults, grouping or ranking change.
+
+CLIP groups the bursts, as in the app. `make models` shows whether it is installed. To
+group with Vision instead, run the script directly without `--clip`.
+
+## Find soft frames
+
+### Prepare a card
+
+1. Copy a whole card to a new folder. Delete nothing.
+2. Open the folder in RawCull. **Before burst analysis**, press **X** on every frame that
+   is too soft to keep. Leave frames you dislike for another reason, such as pose,
+   unmarked: every frame without a reject counts as sharp enough.
+3. Choose **File → Export Ratings to XMP…**. A reject is written as `xmp:Rating` -1 in a
+   sidecar beside the photo.
+4. Run:
+
+   ```bash
+   make soft-frames CATALOG=/path/to/card
+   ```
+
+Aim for at least 50 soft frames, from more than one shoot if you can.
+
+### Read the result
+
+**A soft frame scores below a good one in the same burst.** 100 % means the score always
+tells them apart, and 50 % is chance.
+
+| Column | Meaning |
+|---|---|
+| `below` | The cutoff, as a share of the sharpest frame in the burst |
+| `set aside` | Frames under the cutoff, soft and good together |
+| `soft found` | Share of your soft frames under the cutoff |
+| `95 % range` | Uncertainty of `soft found`; the real uncertainty is larger, because frames in a burst resemble each other |
+| `good lost` | Share of good frames that would be set aside by mistake |
+
+85, 65 and 35 % are where the app's *Sharp*, *Good*, *Check* and *Soft* labels change.
+The script suggests the cutoff that finds the most soft frames while losing at most 2 %
+of the good ones (`GOOD_LOSS` in `Scripts/RunSoftFrames.py`).
+
+**Cannot be judged.** RawCull compares frames only within a burst, so soft frames outside
+bursts and bursts where every frame is soft are counted separately.
+
+What the result means for a guided cull:
+
+| Result | Meaning |
+|---|---|
+| Most soft frames found, few good ones lost | RawCull can set soft frames aside |
+| Soft frames usually score lower, but every useful cutoff loses good ones | Show likely soft frames for a quick look; don't set them aside |
+| Close to 50 % | The sharpness measurement needs work first |
+
+`build/SoftFrames/frames.csv` lists every judged frame, starting with the good frames
+that would be lost first. Look at those before trusting a cutoff.
+
+## Compare picks with your choice
+
+```bash
+make burst-agreement PHOTOS=/path/to/archive
+```
+
+Your choice comes from DxO's sidecars: photos with the keyword `web`, and photos DxO has
+exported. The two are reported separately. A burst counts only when you chose some of its
+frames but not all.
+
+| Column | Meaning |
+|---|---|
+| `agree` | How often RawCull's first pick is a photo you chose |
+| `95 % range` | Uncertainty of `agree`; a wide range means too few bursts |
+| `chance` | What random picking would score |
+| `top two`, `chance` | The same for RawCull's first two picks |
+| `sharpest` | What picking by sharpness alone would score |
+
+If `agree` isn't clearly above `chance`, the pick doesn't predict your choice. If you have
+already deleted the rejects, the result says nothing about soft frames: use the test above.
+
+`build/BurstAgreement/bursts.csv` lists every compared burst, disagreements first.
+
+### From ratings saved in RawCull
+
+```bash
+python3 Scripts/MeasureBurstAgreement.py
+```
+
+This makes the same comparison from RawCull's saved ratings and burst analyses, without
+scoring again. Rate the best frame in each burst highest, before burst analysis. Bursts
+decided with **B** or **2** copy RawCull's own pick, so they are excluded or reported
+separately. macOS may block access to RawCull's data; then copy `savedfiles.json` and the
+`BurstAnalysis` folder to a folder of your own and pass it with `--data`.
+
+## Options
+
+Pass options through `SOFT_ARGS` for `soft-frames` and `AGREEMENT_ARGS` for
+`burst-agreement`:
+
+| Option | Works with | Use |
+|---|---|---|
+| `--pixels 2048` | both | Score at another preview size; the app's default is 1024 |
+| `--reuse` | both | Show the last result again without scoring; also picks up changed marks |
+| `--output build/Name` | both | Keep a result instead of overwriting the last one |
+| `--keyword portfolio` | `burst-agreement` | Use another DxO keyword |
+| `--limit 10` | `burst-agreement` | Only the first 10 folders, for a trial |
+
+```bash
+make soft-frames CATALOG=/path/to/card SOFT_ARGS='--pixels 2048 --output build/SoftFrames2048'
+```
+
+## Good to know
+
+- The terminal shows totals only. The files in `build` hold file and folder names; git
+  ignores that folder.
+- If a run fails, see `xcodebuild.log` in the output folder. The first run also builds the
+  package and takes longer.
+- Results can differ by a burst or so between runs.
+- Measure again after every change to scoring, grouping or ranking, with the same photos.
