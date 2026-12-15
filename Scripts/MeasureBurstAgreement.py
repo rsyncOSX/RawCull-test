@@ -11,8 +11,7 @@ frame counts as not chosen.
 
 Bursts decided with Keep Best or Keep Top Two copy RawCull's own pick, so they
 are excluded. Reviewing such a burst later hides that it was automatic; bursts
-whose ratings look exactly like one of those actions are therefore reported
-separately.
+whose ratings look like one of those actions are therefore reported separately.
 """
 
 import argparse
@@ -55,10 +54,14 @@ def load_ratings(saved):
 
 
 def looks_automatic(ranked, ratings):
-    """True when the ratings are exactly what Keep Best or Keep Top Two writes."""
+    """True when the ratings could come from Keep Best or Keep Top Two.
+
+    Up to build 482 they rejected the other frames; since build 483 they leave them
+    alone, so those may be unrated or rejected by hand.
+    """
     values = [ratings.get(name) for name in ranked]
-    rest = len(values)
-    return values == [3] + [-1] * (rest - 1) or values == [3, 2] + [-1] * (rest - 2)
+    untouched = lambda rest: all(value in (None, -1) for value in rest)
+    return (values[:1] == [3] and untouched(values[1:])) or (values[:2] == [3, 2] and untouched(values[2:]))
 
 
 def evaluate_burst(result, names, ratings, winners):

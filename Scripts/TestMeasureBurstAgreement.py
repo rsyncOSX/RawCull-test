@@ -42,6 +42,9 @@ class BurstTests(unittest.TestCase):
         self.assertEqual(evaluate(burst(names, state='decisionApplied'), ratings)[0], 'automatic')
         self.assertEqual(evaluate(burst(names, state='reviewed'), ratings)[0], 'lookalike')
         self.assertEqual(evaluate(burst(names), {'a': 3, 'b': 2, 'c': -1})[0], 'lookalike')
+        self.assertEqual(evaluate(burst(names), {'a': 3})[0], 'lookalike')
+        self.assertEqual(evaluate(burst(names), {'a': 3, 'b': 2})[0], 'lookalike')
+        self.assertEqual(evaluate(burst(names), {'a': 3, 'b': 4})[0], 'manual')
         self.assertEqual(evaluate(burst(names), {'a': -1, 'b': 3, 'c': -1})[0], 'manual')
 
     def test_manual_winner_beats_ratings(self):

@@ -23,7 +23,7 @@ EYESTATE_QWEN ?= $(RELEASE_QWEN)
 .PHONY: test build eyestatetest eyestatecheck test-scripts check-drift models \
 	combinedinputstest releasesharpnesstest releaseafcomparison \
 	combinedreviewtest combinedselectiontest combined-review catalog-performance qwentest \
-	burst-agreement
+	burst-agreement soft-frames
 
 # Fast tests: everything that needs no photos or models (opt-in tests are skipped).
 test:
@@ -125,6 +125,14 @@ AGREEMENT_ARGS ?=
 burst-agreement:
 	@test -n "$(PHOTOS)" || (echo 'Set PHOTOS to the folder that holds your photo folders'; exit 1)
 	$(PYTHON) -B Scripts/RunBurstAgreement.py "$(PHOTOS)" --clip "$(RELEASE_CLIP)" $(AGREEMENT_ARGS)
+
+# How well the sharpness score finds frames you rejected as soft. Reject them in RawCull
+# with X before burst analysis, then use File > Export Ratings to XMP:
+# make soft-frames CATALOG=/path/to/card
+SOFT_ARGS ?=
+soft-frames:
+	@test -n "$(CATALOG)" || (echo 'Set CATALOG to the folder with the rejected frames'; exit 1)
+	$(PYTHON) -B Scripts/RunSoftFrames.py "$(CATALOG)" --clip "$(RELEASE_CLIP)" $(SOFT_ARGS)
 
 # ---- Performance ------------------------------------------------------------
 

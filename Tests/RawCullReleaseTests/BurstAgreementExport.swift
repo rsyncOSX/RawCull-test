@@ -6,14 +6,19 @@ import PhotoAnalysisKit
 import RawCullCore
 import Testing
 
-/// Opt-in export for Scripts/RunBurstAgreement.py: RawCull's burst ranking for a list
+/// Opt-in export for Scripts/RunBurstAgreement.py and RunSoftFrames.py: RawCull's burst ranking for a list
 /// of photo folders, with the app's default settings. Reads photos; writes one JSON file.
 @Suite("Burst agreement export")
 struct BurstAgreementExport {
     struct Request: Decodable { let clip: String?; let pixels: Int?; let folders: [String] }
     struct Candidate: Encodable { let name: String; let sharpness: Float; let overall: Float }
     struct Burst: Encodable { let confidence: String; let candidates: [Candidate]; let cautions: [String] }
-    struct Folder: Encodable { let path: String; let files: Int; let unscored: Int; let unindexed: Int; let bursts: [Burst] }
+    struct Folder: Encodable {
+        let path: String; let files: Int; let unscored: Int; let unindexed: Int
+        /// Focus ratio of every scored file, including frames outside bursts.
+        let scores: [String: Float]
+        let bursts: [Burst]
+    }
     struct Report: Encodable { let similarity: String; let folders: [Folder]; let complete: Bool }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["RAWCULL_BURST_AGREEMENT_RUN"] == "1"))
@@ -115,6 +120,9 @@ struct BurstAgreementExport {
             }
         }
         return Folder(path: path, files: files.count, unscored: files.count - scores.count,
-                      unindexed: files.count - artifacts.count, bursts: bursts)
+                      unindexed: files.count - artifacts.count,
+                      scores: Dictionary(files.compactMap { file in scores[file.id].map { (file.name, $0) } },
+                                         uniquingKeysWith: { first, _ in first }),
+                      bursts: bursts)
     }
 }

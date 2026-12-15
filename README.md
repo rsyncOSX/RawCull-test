@@ -49,10 +49,11 @@ Checks the installed bundles under `~/ModelAssets/Release/Models`.
 | `make combinedselectiontest RELEASE_CATALOG=/path` | Six-ARW source probe and bounded comparison |
 | `make combined-review CATALOG=/path REVIEW_ARGS='--output /tmp/x'` | `Scripts/RunCombinedReviewSix.py`: Combined Review of every ARW in the folder |
 | `make catalog-performance CATALOG=/path PERF_ARGS='--output /tmp/x'` | `Scripts/RunCatalogPerformance.py` |
-| `make test-scripts` | The 14 script tests: mocked xcodebuild and temporary fixtures, no photos or models. The OpenCV crop test skips unless `cv2` and `numpy` are installed: `make test-scripts PYTHON=/path/to/python3` |
+| `make test-scripts` | The 15 script tests: mocked xcodebuild and temporary fixtures, no photos or models. The OpenCV crop test skips unless `cv2` and `numpy` are installed: `make test-scripts PYTHON=/path/to/python3` |
 | `make eyestatetest RELEASE_CATALOG=/path` | Eye state for every face in a catalog of raw files with people, with Qwen when installed; writes a report and a labeling sheet. See [Docs/Features/EyeState.md](Docs/Features/EyeState.md) |
 | `make eyestatecheck` | `eyestatetest` on the labeled catalog, then fails if Qwen's accuracy drops below the saved floors |
 | `make burst-agreement PHOTOS=/path` | How often RawCull's burst pick is a frame you tagged (keyword `web`) or exported in DxO PhotoLab, per confidence level. Reads photos and sidecars only; results, with file names, go to the ignored `build/BurstAgreement` |
+| `make soft-frames CATALOG=/path` | How well the sharpness score finds frames you rejected as soft (**X** in RawCull, then **File → Export Ratings to XMP…**). Needs a full card where every soft frame, and nothing else, is rejected. Results go to the ignored `build/SoftFrames` |
 | `make check-drift` | Lists which copied files differ from `../RawCull` |
 
 [Docs/ReleaseTests.md](Docs/ReleaseTests.md) explains the release-test commands in detail:
