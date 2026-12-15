@@ -27,7 +27,7 @@ The check can't see the scoring settings and the three small steps that
 scoring defaults, grouping or ranking change.
 
 CLIP groups the bursts, as in the app. `make models` shows whether it is installed, and
-SAM 3, which `--head` needs. To
+SAM 3, which `--head` and `--outline` need. To
 group with Vision instead, run the script directly without `--clip`.
 
 ## Find soft frames
@@ -108,6 +108,28 @@ shows it per judged frame.
 The result goes to `build/SoftFramesHead`, so you can compare it with the normal one. Expect
 about two extra seconds per photo. This is an experiment: RawCull itself doesn't score heads.
 
+### Measure inside the outline
+
+Small birds and sharp backgrounds fool both the normal and the head measurement: the scored
+area is mostly background, and slight blur disappears when the photo is shrunk to 1024 px.
+This version measures only the animal itself, in the full-size embedded preview:
+
+```bash
+make soft-frames CATALOG=/path/to/card SOFT_ARGS=--outline
+```
+
+SAM 3 finds the outline. Without one, the photo is scored around the focus point, or over
+most of the frame if there is no usable focus point. `--pixels` has no effect. The result
+goes to `build/SoftFramesOutline`.
+
+The shares are much lower than in the normal measurement: a sharp frame can be at 60 % of the
+sharpest one because of pose or distance. Don't use the app's 85, 65 and 35 % labels here. On
+the photos tried so far, 40 % lost no clearly sharp frame. This is also an experiment that
+RawCull itself doesn't use.
+
+The photos must be on a drive macOS lets the test read. If the run fails with "No bursts were
+ranked" for photos on an external drive, copy them to the internal one.
+
 ## Compare picks with your choice
 
 ```bash
@@ -152,6 +174,7 @@ Pass options through `SOFT_ARGS` for `soft-frames` and `AGREEMENT_ARGS` for
 |---|---|---|
 | `--pixels 2048` | both | Score at another preview size; the app's default is 1024 |
 | `--head` | `soft-frames` | Score around the head instead of the focus point |
+| `--outline` | `soft-frames` | Score inside the animal's outline at full size |
 | `--reuse` | both | Show the last result again without scoring; also picks up changed marks |
 | `--output build/Name` | both | Keep a result instead of overwriting the last one |
 | `--keyword portfolio` | `burst-agreement` | Use another DxO keyword |

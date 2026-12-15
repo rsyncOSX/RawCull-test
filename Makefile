@@ -129,7 +129,8 @@ burst-agreement:
 # How well the sharpness score finds frames you rejected as soft. Reject them in RawCull
 # with X before burst analysis, then use File > Export Ratings to XMP:
 # make soft-frames CATALOG=/path/to/card
-# SOFT_ARGS=--head measures around the animal's head instead of the focus point.
+# SOFT_ARGS=--head measures around the animal's head instead of the focus point;
+# SOFT_ARGS=--outline measures inside its outline in the full-size preview.
 SOFT_ARGS ?=
 soft-frames:
 	@test -n "$(CATALOG)" || (echo 'Set CATALOG to the folder with the rejected frames'; exit 1)
