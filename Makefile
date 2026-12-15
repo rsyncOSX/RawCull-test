@@ -22,7 +22,8 @@ EYESTATE_QWEN ?= $(RELEASE_QWEN)
 
 .PHONY: test build eyestatetest eyestatecheck test-scripts check-drift models \
 	combinedinputstest releasesharpnesstest releaseafcomparison \
-	combinedreviewtest combinedselectiontest combined-review catalog-performance qwentest
+	combinedreviewtest combinedselectiontest combined-review catalog-performance qwentest \
+	burst-agreement
 
 # Fast tests: everything that needs no photos or models (opt-in tests are skipped).
 test:
@@ -114,6 +115,16 @@ REVIEW_ARGS ?=
 combined-review:
 	@test -n "$(CATALOG)" || (echo 'Set CATALOG to a folder containing ARW files'; exit 1)
 	$(PYTHON) -B Scripts/RunCombinedReviewSix.py --directory "$(CATALOG)" --models "$(RELEASE_MODELS)" $(REVIEW_ARGS)
+
+# ---- Burst agreement --------------------------------------------------------
+
+# How often RawCull's burst pick is a frame you tagged or exported in DxO PhotoLab:
+# make burst-agreement PHOTOS=/path/to/archive AGREEMENT_ARGS='--keyword web'
+PHOTOS ?=
+AGREEMENT_ARGS ?=
+burst-agreement:
+	@test -n "$(PHOTOS)" || (echo 'Set PHOTOS to the folder that holds your photo folders'; exit 1)
+	$(PYTHON) -B Scripts/RunBurstAgreement.py "$(PHOTOS)" --clip "$(RELEASE_CLIP)" $(AGREEMENT_ARGS)
 
 # ---- Performance ------------------------------------------------------------
 

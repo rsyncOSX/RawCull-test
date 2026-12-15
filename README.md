@@ -9,7 +9,7 @@ A test bench for [RawCull](../RawCull). Its two uses:
    [Docs/Features/EyeState.md](Docs/Features/EyeState.md).
 
 It's a Swift package (macOS 27, Swift 6). It contains only the RawCull code those
-tests need: 76 of RawCull's 355 source files.
+tests need: 77 of RawCull's 355 source files.
 
 ## Layout
 
@@ -49,9 +49,10 @@ Checks the installed bundles under `~/ModelAssets/Release/Models`.
 | `make combinedselectiontest RELEASE_CATALOG=/path` | Six-ARW source probe and bounded comparison |
 | `make combined-review CATALOG=/path REVIEW_ARGS='--output /tmp/x'` | `Scripts/RunCombinedReviewSix.py`: Combined Review of every ARW in the folder |
 | `make catalog-performance CATALOG=/path PERF_ARGS='--output /tmp/x'` | `Scripts/RunCatalogPerformance.py` |
-| `make test-scripts` | The 11 script tests: mocked xcodebuild and temporary fixtures, no photos or models. The OpenCV crop test skips unless `cv2` and `numpy` are installed: `make test-scripts PYTHON=/path/to/python3` |
+| `make test-scripts` | The 14 script tests: mocked xcodebuild and temporary fixtures, no photos or models. The OpenCV crop test skips unless `cv2` and `numpy` are installed: `make test-scripts PYTHON=/path/to/python3` |
 | `make eyestatetest RELEASE_CATALOG=/path` | Eye state for every face in a catalog of raw files with people, with Qwen when installed; writes a report and a labeling sheet. See [Docs/Features/EyeState.md](Docs/Features/EyeState.md) |
 | `make eyestatecheck` | `eyestatetest` on the labeled catalog, then fails if Qwen's accuracy drops below the saved floors |
+| `make burst-agreement PHOTOS=/path` | How often RawCull's burst pick is a frame you tagged (keyword `web`) or exported in DxO PhotoLab, per confidence level. Reads photos and sidecars only; results, with file names, go to the ignored `build/BurstAgreement` |
 | `make check-drift` | Lists which copied files differ from `../RawCull` |
 
 [Docs/ReleaseTests.md](Docs/ReleaseTests.md) explains the release-test commands in detail:
@@ -65,6 +66,15 @@ and `RELEASE_CLIP` individually. The analyzers (`AnalyzeGridPreparation.py`,
 the standalone Swift diagnostics run exactly as described in
 [RawCull's Scripts/README.md](../RawCull/Scripts/README.md).
 `RunRAW9PreviewBenchmark.py` now compiles `Sources/RawCull/Model/Handlers/RAWPreviewRenderer.swift`.
+
+`Scripts/MeasureBurstAgreement.py` makes the same comparison from RawCull's own saved
+ratings and burst analyses. Both compare choices among the frames you kept, so if rejects
+are already deleted the result says little about finding unusable frames.
+
+`BurstAgreementExport.swift` repeats the app's default scoring settings and three small
+steps from `SharpnessScoringModel`, `SimilarityBurstGroupingModel` and
+`BurstWorkflowController`, which need the full app. `make check-drift` doesn't cover
+those steps: check them when RawCull's scoring, grouping or ranking changes.
 
 ## What was adapted, and why
 

@@ -42,6 +42,7 @@ let package = Package(
                 .product(name: "CoreAIQwenBackend", package: "PhotoAIKit"),
                 .product(name: "CoreAISAM3Backend", package: "PhotoAIKit"),
                 .product(name: "CoreAICLIPBackend", package: "PhotoAIKit"),
+                .product(name: "VisionFeaturePrintBackend", package: "PhotoAIKit"),
                 .product(name: "PhotoAnalysisKit", package: "PhotoAnalysisKit"),
                 .product(name: "RawParserKit", package: "RawParserKit"),
                 .product(name: "RawCullCore", package: "RawCullCore"),
@@ -74,6 +75,7 @@ let package = Package(
                 .product(name: "CoreAISAM3Backend", package: "PhotoAIKit"),
                 .product(name: "CoreAICLIPBackend", package: "PhotoAIKit"),
                 .product(name: "RawParserKit", package: "RawParserKit"),
+                .product(name: "RawCullCore", package: "RawCullCore"),
             ],
             swiftSettings: testSettings
         ),
