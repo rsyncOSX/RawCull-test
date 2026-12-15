@@ -129,10 +129,11 @@ burst-agreement:
 # How well the sharpness score finds frames you rejected as soft. Reject them in RawCull
 # with X before burst analysis, then use File > Export Ratings to XMP:
 # make soft-frames CATALOG=/path/to/card
+# SOFT_ARGS=--head measures around the animal's head instead of the focus point.
 SOFT_ARGS ?=
 soft-frames:
 	@test -n "$(CATALOG)" || (echo 'Set CATALOG to the folder with the rejected frames'; exit 1)
-	$(PYTHON) -B Scripts/RunSoftFrames.py "$(CATALOG)" --clip "$(RELEASE_CLIP)" $(SOFT_ARGS)
+	$(PYTHON) -B Scripts/RunSoftFrames.py "$(CATALOG)" --clip "$(RELEASE_CLIP)" --sam3 "$(RELEASE_SAM3)" $(SOFT_ARGS)
 
 # ---- Performance ------------------------------------------------------------
 

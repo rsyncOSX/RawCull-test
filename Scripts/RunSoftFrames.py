@@ -13,11 +13,16 @@ The score only compares frames of the same scene, so a frame is judged by its
 share of the sharpest frame in its burst. Soft frames outside bursts, and bursts
 where every frame is soft, cannot be found that way; they are counted separately.
 
+With --head, sharpness is measured around the animal's head, found with SAM 3, instead
+of the focus point. This is an experiment: RawCull itself doesn't do it. Without a head
+it uses the focus point, then the subject Vision finds, then most of the frame.
+
 The terminal shows totals only. rankings.json and frames.csv in the output folder
 hold file names; frames.csv lists good frames with the lowest share first.
 """
 
 import argparse
+from collections import Counter
 import csv
 import json
 import os
@@ -70,6 +75,7 @@ def collect(report, marks):
             for item in burst['candidates']:
                 frames.append({'folder': folder['path'], 'burst': number, 'file': item['name'],
                                'soft': bool(soft.get(item['name'])),
+                               'area': folder.get('areas', {}).get(item['name'], ''),
                                # A burst without measurable detail says nothing about any frame.
                                'share': item['sharpness'] / best if best > 0 else 1.0})
         missed['soft frames outside bursts'] += sum(
@@ -106,6 +112,12 @@ def suggested(rows):
     return max(allowed, key=lambda row: (row['found'], -row['lost']), default=None)
 
 
+def scored_areas(report):
+    """How many photos were scored around a head, the focus point and so on."""
+    counts = Counter(area for folder in report['folders'] for area in folder.get('areas', {}).values())
+    return ', '.join(f'{name} {counts[name]}' for name in ('head', 'focus point', 'subject', 'frame') if counts[name])
+
+
 def show(frames, missed):
     soft = sum(item['soft'] for item in frames)
     good = len(frames) - soft
@@ -138,7 +150,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('photos', type=Path, help='folder with the rejected frames; subfolders are included')
     parser.add_argument('--clip', type=Path, help='CLIP model folder; without it, Vision groups the bursts')
-    parser.add_argument('--output', type=Path, default=ROOT / 'build/SoftFrames')
+    parser.add_argument('--head', action='store_true', help="measure sharpness around the animal's head; needs --sam3")
+    parser.add_argument('--sam3', type=Path, help='SAM 3 model folder, used by --head')
+    parser.add_argument('--output', type=Path, help='default: build/SoftFrames, or build/SoftFramesHead with --head')
     parser.add_argument('--pixels', type=int, default=1024, choices=(512, 768, 1024, 1536, 2048),
                         help="preview size for sharpness scoring (default: 1024, the app's default)")
     parser.add_argument('--reuse', action='store_true', help='compare again with the saved rankings.json')
@@ -148,6 +162,9 @@ def main():
         sys.exit(f'Not a folder: {photos}')
     if options.clip and not options.clip.is_dir():
         sys.exit(f'CLIP model not found: {options.clip}')
+    if options.head and not options.reuse and not (options.sam3 and options.sam3.is_dir()):
+        sys.exit(f'SAM 3 model not found: {options.sam3 or "use --sam3"}')
+    options.output = options.output or ROOT / ('build/SoftFramesHead' if options.head else 'build/SoftFrames')
     marks = find_soft(photos)
     if not marks:
         sys.exit('No rejected frames found. Press X on the soft frames in RawCull, then use File > Export Ratings to XMP.')
@@ -159,6 +176,7 @@ def main():
         output.unlink(missing_ok=True)
         request = output.with_name('request.json')
         request.write_text(json.dumps({'clip': str(options.clip.resolve()) if options.clip else None,
+                                       'sam3': str(options.sam3.resolve()) if options.head else None,
                                        'pixels': options.pixels, 'folders': list(marks)}), encoding='utf-8')
         run_export(request, output, options.clip)
     elif not output.is_file():
@@ -168,6 +186,8 @@ def main():
         sys.exit('rankings.json is incomplete. Run again without --reuse.')
     if {folder['path'] for folder in report['folders']} != set(marks):
         sys.exit('rankings.json is for other folders. Run again without --reuse.')
+    if scored_areas(report):
+        print(f'\nScored around: {scored_areas(report)}.')
     frames, missed = collect(report, marks)
     show(frames, missed)
     if frames:
@@ -175,9 +195,9 @@ def main():
         path = output.with_name('frames.csv')
         with path.open('w', newline='', encoding='utf-8') as file:
             writer = csv.writer(file)
-            writer.writerow(['your mark', 'share of burst sharpest', 'file', 'burst', 'folder'])
+            writer.writerow(['your mark', 'share of burst sharpest', 'file', 'burst', 'scored around', 'folder'])
             writer.writerows(['soft' if item['soft'] else 'good', f'{item["share"]:.3f}', item['file'],
-                              item['burst'], item['folder']] for item in frames)
+                              item['burst'], item['area'], item['folder']] for item in frames)
         print(f'\nEvery judged frame: {path}')
 
 

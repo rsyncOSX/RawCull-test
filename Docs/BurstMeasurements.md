@@ -26,7 +26,8 @@ The check can't see the scoring settings and the three small steps that
 `BurstAgreementExport.swift` repeats from the app. Compare those by hand when RawCull's
 scoring defaults, grouping or ranking change.
 
-CLIP groups the bursts, as in the app. `make models` shows whether it is installed. To
+CLIP groups the bursts, as in the app. `make models` shows whether it is installed, and
+SAM 3, which `--head` needs. To
 group with Vision instead, run the script directly without `--clip`.
 
 ## Find soft frames
@@ -88,6 +89,25 @@ What the result means for a guided cull:
 `build/SoftFrames/frames.csv` lists every judged frame, starting with the good frames
 that would be lost first. Look at those before trusting a cutoff.
 
+### Measure around the head
+
+RawCull scores sharpness around the camera's focus point. When the point misses the bird,
+or the camera has no focus lock and reports the middle of the frame, the score describes
+the background. To see whether scoring the head works better on your photos, run the same
+card again:
+
+```bash
+make soft-frames CATALOG=/path/to/card SOFT_ARGS=--head
+```
+
+Each photo is scored around the first of these that is found: the head (with SAM 3), the
+focus point, the subject Vision finds, or most of the frame. So a photo without a focus
+point also gets a score. `Scored around` shows how many photos used each, and `frames.csv`
+shows it per judged frame.
+
+The result goes to `build/SoftFramesHead`, so you can compare it with the normal one. Expect
+about two extra seconds per photo. This is an experiment: RawCull itself doesn't score heads.
+
 ## Compare picks with your choice
 
 ```bash
@@ -131,6 +151,7 @@ Pass options through `SOFT_ARGS` for `soft-frames` and `AGREEMENT_ARGS` for
 | Option | Works with | Use |
 |---|---|---|
 | `--pixels 2048` | both | Score at another preview size; the app's default is 1024 |
+| `--head` | `soft-frames` | Score around the head instead of the focus point |
 | `--reuse` | both | Show the last result again without scoring; also picks up changed marks |
 | `--output build/Name` | both | Keep a result instead of overwriting the last one |
 | `--keyword portfolio` | `burst-agreement` | Use another DxO keyword |

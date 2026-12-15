@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from RunSoftFrames import at_cutoff, collect, find_soft, ordering, rejected, suggested
+from RunSoftFrames import at_cutoff, collect, find_soft, ordering, rejected, scored_areas, suggested
 
 
 def burst(**scores):
@@ -40,6 +40,13 @@ class MeasureTests(unittest.TestCase):
         frames, missed = collect(self.report, self.marks)
         self.assertEqual(missed, {'soft frames outside bursts': 1, 'soft frames in all-soft bursts': 2})
         self.assertEqual({item['file']: item['share'] for item in frames}, {'a': 1, 'b': 0.5, 'c': 0.95, 'f': 1, 'g': 1})
+
+    def test_scored_areas(self):
+        self.assertEqual(scored_areas(self.report), '')
+        self.report['folders'][0]['areas'] = {'a': 'subject', 'b': 'head', 'c': 'head'}
+        self.assertEqual(scored_areas(self.report), 'head 2, subject 1')
+        frames, _ = collect(self.report, self.marks)
+        self.assertEqual({item['file']: item['area'] for item in frames}, {'a': 'subject', 'b': 'head', 'c': 'head', 'f': '', 'g': ''})
 
     def test_cutoffs_and_ordering(self):
         frames, _ = collect(self.report, self.marks)

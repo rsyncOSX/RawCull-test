@@ -1,22 +1,29 @@
 import CoreAICLIPBackend
+import CoreAISAM3Backend
 import Foundation
 import PhotoAIContracts
+import PhotoAIWorkflows
 import PhotoAnalysisKit
 @testable import RawCull
 import RawCullCore
+import RawParserKit
 import Testing
 
 /// Opt-in export for Scripts/RunBurstAgreement.py and RunSoftFrames.py: RawCull's burst ranking for a list
 /// of photo folders, with the app's default settings. Reads photos; writes one JSON file.
+/// With `sam3` in the request, sharpness is measured around the animal's head instead (an
+/// experiment; the app doesn't do this).
 @Suite("Burst agreement export")
 struct BurstAgreementExport {
-    struct Request: Decodable { let clip: String?; let pixels: Int?; let folders: [String] }
+    struct Request: Decodable { let clip: String?; let sam3: String?; let pixels: Int?; let folders: [String] }
     struct Candidate: Encodable { let name: String; let sharpness: Float; let overall: Float }
     struct Burst: Encodable { let confidence: String; let candidates: [Candidate]; let cautions: [String] }
     struct Folder: Encodable {
         let path: String; let files: Int; let unscored: Int; let unindexed: Int
         /// Focus ratio of every scored file, including frames outside bursts.
         let scores: [String: Float]
+        /// What each file was scored around: head, focus point, subject or frame.
+        let areas: [String: String]
         let bursts: [Burst]
     }
     struct Report: Encodable { let similarity: String; let folders: [Folder]; let complete: Bool }
@@ -40,9 +47,15 @@ struct BurstAgreementExport {
             service = RawCullVisionSimilarityService()
         }
 
+        let heads = try request.sam3.map {
+            try ObjectSegmentationService(provider: CoreAISAM3Provider(modelBundleURL: URL(fileURLWithPath: $0)),
+                                          stores: [], maxSide: 2048, maximumInstanceCount: 8)
+        }
+
         var folders: [Folder] = []
         for (index, path) in request.folders.enumerated() {
-            try await folders.append(rank(folder: path, service: service, pixels: request.pixels ?? SharpnessScoringSizeOption.minimumPixelSize))
+            try await folders.append(rank(folder: path, service: service, heads: heads,
+                                          pixels: request.pixels ?? SharpnessScoringSizeOption.minimumPixelSize))
             let report = Report(similarity: request.clip == nil ? "vision" : "clip", folders: folders,
                                 complete: index == request.folders.count - 1)
             try JSONEncoder().encode(report).write(to: output, options: .atomic)
@@ -51,12 +64,43 @@ struct BurstAgreementExport {
         #expect(folders.contains { !$0.bursts.isEmpty }, "No bursts were ranked")
     }
 
-    private func rank(folder path: String, service: any RawCullSimilarityServicing, pixels: Int) async throws -> Folder {
+    /// The centre of the most likely head, in the focus point's coordinates (y down), or nil.
+    /// On real photos a visible head scores 0.5 or more and everything else well below.
+    private func headCenter(in file: FileItem, using service: ObjectSegmentationService) async throws -> CGPoint? {
+        guard let image = await RawParserKitImageLoader.shared.thumbnailCGImage(for: file.url, maxPixelSize: 2048) else { return nil }
+        let source = AIImageSource(id: file.id, url: file.url, displayName: file.name)
+        let found = try await service.segment(image: image, source: source, concept: SegmentationConcept("head")).instances
+        guard let head = found.max(by: { $0.score < $1.score }), head.score >= 0.5 else { return nil }
+        let box = head.normalizedBoundingBox
+        return CGPoint(x: box.midX, y: 1 - box.midY)
+    }
+
+    /// Sony cameras report the centre of the frame when they have no focus lock.
+    private func isPlaceholder(_ point: CGPoint) -> Bool {
+        abs(point.x - 0.5) < 0.003 && abs(point.y - 0.5) < 0.003
+    }
+
+    private func rank(folder path: String, service: any RawCullSimilarityServicing, heads: ObjectSegmentationService?,
+                      pixels: Int) async throws -> Folder {
         // BurstWorkflowController.burstAnalysisTargetFiles: capture time, then name.
         let files = await ScanFiles().scanFiles(url: URL(fileURLWithPath: path, isDirectory: true)).sorted {
             $0.effectiveCaptureDate == $1.effectiveCaptureDate
                 ? $0.name.localizedStandardCompare($1.name) == .orderedAscending
                 : $0.effectiveCaptureDate < $1.effectiveCaptureDate
+        }
+
+        var focus = Dictionary(uniqueKeysWithValues: files.compactMap { file in file.afFocusNormalized.map { (file.id, $0) } })
+        var areas = focus.mapValues { _ in "focus point" }
+        if let heads {
+            for file in files {
+                if let head = try await headCenter(in: file, using: heads) {
+                    focus[file.id] = head
+                    areas[file.id] = "head"
+                } else if let point = focus[file.id], isPlaceholder(point) {
+                    focus[file.id] = nil
+                    areas[file.id] = nil
+                }
+            }
         }
 
         // SharpnessScoringModel with SettingsViewModel's defaults: Auto, Fast, 1024 px, embedded
@@ -74,7 +118,7 @@ struct BurstAgreementExport {
             requests: files.map { file in
                 RawCullPhotoAnalysisRequest(id: file.id, file: RawCullPhotoAnalysisFile(
                     url: file.url, iso: file.exifData?.isoValue ?? 400,
-                    aperture: file.exifData?.apertureValue, normalizedAFPoint: file.afFocusNormalized,
+                    aperture: file.exifData?.apertureValue, normalizedAFPoint: focus[file.id],
                 ))
             },
             configuration: quality.packageQuality.applying(to: SharpnessPhotoType.auto.packagePreset.applying(to: base)),
@@ -82,6 +126,9 @@ struct BurstAgreementExport {
             maximumConcurrentTasks: quality.maxConcurrentScoringTasks,
         ))
         let scores = Dictionary(uniqueKeysWithValues: results.compactMap { item in item.score.map { (item.id, $0) } })
+        for item in results where areas[item.id] == nil {
+            areas[item.id] = item.breakdown?.focusEvidence?.winningSaliencyRect == nil ? "frame" : "subject"
+        }
         let saliency = Dictionary(uniqueKeysWithValues: results.compactMap { item in item.saliency.map { (item.id, $0) } })
 
         let artifacts = try await service.index(
@@ -123,6 +170,8 @@ struct BurstAgreementExport {
                       unindexed: files.count - artifacts.count,
                       scores: Dictionary(files.compactMap { file in scores[file.id].map { (file.name, $0) } },
                                          uniquingKeysWith: { first, _ in first }),
+                      areas: Dictionary(files.compactMap { file in areas[file.id].map { (file.name, $0) } },
+                                        uniquingKeysWith: { first, _ in first }),
                       bursts: bursts)
     }
 }
