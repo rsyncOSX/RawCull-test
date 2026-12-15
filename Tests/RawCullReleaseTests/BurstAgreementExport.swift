@@ -10,7 +10,7 @@ import Testing
 /// of photo folders, with the app's default settings. Reads photos; writes one JSON file.
 @Suite("Burst agreement export")
 struct BurstAgreementExport {
-    struct Request: Decodable { let clip: String?; let folders: [String] }
+    struct Request: Decodable { let clip: String?; let pixels: Int?; let folders: [String] }
     struct Candidate: Encodable { let name: String; let sharpness: Float; let overall: Float }
     struct Burst: Encodable { let confidence: String; let candidates: [Candidate]; let cautions: [String] }
     struct Folder: Encodable { let path: String; let files: Int; let unscored: Int; let unindexed: Int; let bursts: [Burst] }
@@ -37,7 +37,7 @@ struct BurstAgreementExport {
 
         var folders: [Folder] = []
         for (index, path) in request.folders.enumerated() {
-            try await folders.append(rank(folder: path, service: service))
+            try await folders.append(rank(folder: path, service: service, pixels: request.pixels ?? SharpnessScoringSizeOption.minimumPixelSize))
             let report = Report(similarity: request.clip == nil ? "vision" : "clip", folders: folders,
                                 complete: index == request.folders.count - 1)
             try JSONEncoder().encode(report).write(to: output, options: .atomic)
@@ -46,7 +46,7 @@ struct BurstAgreementExport {
         #expect(folders.contains { !$0.bursts.isEmpty }, "No bursts were ranked")
     }
 
-    private func rank(folder path: String, service: any RawCullSimilarityServicing) async throws -> Folder {
+    private func rank(folder path: String, service: any RawCullSimilarityServicing, pixels: Int) async throws -> Folder {
         // BurstWorkflowController.burstAnalysisTargetFiles: capture time, then name.
         let files = await ScanFiles().scanFiles(url: URL(fileURLWithPath: path, isDirectory: true)).sorted {
             $0.effectiveCaptureDate == $1.effectiveCaptureDate
@@ -54,7 +54,7 @@ struct BurstAgreementExport {
                 : $0.effectiveCaptureDate < $1.effectiveCaptureDate
         }
 
-        // SharpnessScoringModel with SettingsViewModel's defaults: Auto, Fast, 512 px, embedded
+        // SharpnessScoringModel with SettingsViewModel's defaults: Auto, Fast, 1024 px, embedded
         // preview. Calibration is skipped because it only sets the visual mask's threshold.
         var base = FocusDetectorConfig.birdsInFlight
         base.borderInsetFraction = 0.04
@@ -73,7 +73,7 @@ struct BurstAgreementExport {
                 ))
             },
             configuration: quality.packageQuality.applying(to: SharpnessPhotoType.auto.packagePreset.applying(to: base)),
-            maximumPixelSize: 512, source: .embeddedPreview,
+            maximumPixelSize: pixels, source: .embeddedPreview,
             maximumConcurrentTasks: quality.maxConcurrentScoringTasks,
         ))
         let scores = Dictionary(uniqueKeysWithValues: results.compactMap { item in item.score.map { (item.id, $0) } })

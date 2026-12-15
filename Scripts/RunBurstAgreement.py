@@ -135,6 +135,8 @@ def main():
     parser.add_argument('--keyword', default='web', help='DxO keyword that marks your choice (default: web)')
     parser.add_argument('--clip', type=Path, help='CLIP model folder; without it, Vision groups the bursts')
     parser.add_argument('--output', type=Path, default=ROOT / 'build/BurstAgreement')
+    parser.add_argument('--pixels', type=int, default=1024, choices=(512, 768, 1024, 1536, 2048),
+                        help="preview size for sharpness scoring (default: 1024, the app's default)")
     parser.add_argument('--limit', type=int, help='only the first N folders, for a trial run')
     parser.add_argument('--reuse', action='store_true', help='compare again with the saved rankings.json')
     options = parser.parse_args()
@@ -154,6 +156,7 @@ def main():
         output.unlink(missing_ok=True)
         request = output.with_name('request.json')
         request.write_text(json.dumps({'clip': str(options.clip.resolve()) if options.clip else None,
+                                       'pixels': options.pixels,
                                        'folders': list(choices)}), encoding='utf-8')
         run_export(request, output, options.clip)
     report = json.loads(output.read_text(encoding='utf-8'))
