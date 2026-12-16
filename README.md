@@ -101,6 +101,8 @@ runner reviews every ARW in the folder, not only six.
 
 `make check-drift` compares every copied file and package pin against `../RawCull`.
 You can also pass a path: `sh Scripts/CheckRawCullDrift.sh /path/to/RawCull`.
+The last line sums up: `0 changed: in sync` means there is nothing to do. `only here` marks files
+that RawCull doesn't have, and `excerpt` marks partial copies, which are not compared.
 
 - A production file marked `changed` means RawCull has moved on. Copy it again.
 - If the build then reports a missing type, copy the file that declares it, under the same relative path.

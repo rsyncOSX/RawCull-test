@@ -195,7 +195,7 @@ On a new branch:
    Also build in Xcode and confirm the `RawCull` scheme still builds and tests, and that
    `make archive` (Release configuration) still builds.
 8. Run `make check-drift` in RawCull-test again. Scripts and tests that are gone from RawCull
-   now show as `missing`, which is expected: RawCull-test is their home. Production Swift
+   now show as `only here`, which is expected: RawCull-test is their home. Production Swift
    files must still be `same`.
 
 ## What remains duplicated
