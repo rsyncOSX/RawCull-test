@@ -11,8 +11,8 @@ import Testing
 
 /// Opt-in export for Scripts/RunBurstAgreement.py and RunSoftFrames.py: RawCull's burst ranking for a list
 /// of photo folders, with the app's default settings. Reads photos; writes one JSON file.
-/// With `sam3` in the request, sharpness is measured around the animal's head, or with `outline`
-/// inside its outline at full size (experiments; the app doesn't do this).
+/// With `sam3` in the request, sharpness is measured around the animal's head (an experiment; the app
+/// doesn't do this), or with `outline` inside its outline, as the app does when that option is on.
 @Suite("Burst agreement export")
 struct BurstAgreementExport {
     struct Request: Decodable { let clip: String?; let sam3: String?; let outline: Bool?; let pixels: Int?; let folders: [String] }

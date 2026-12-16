@@ -72,6 +72,9 @@ the standalone Swift diagnostics run exactly as described in
 `soft-frames` and `Scripts/MeasureBurstAgreement.py`: how to prepare the photos, read the
 results and use the options.
 
+`--outline` measures with RawCull's own `SubjectOutlineDetail.swift`. `OutlineDetail.swift`
+repeats only the steps around it: finding the outline, and the fallback without one.
+
 `BurstAgreementExport.swift` repeats the app's default scoring settings and three small
 steps from `SharpnessScoringModel`, `SimilarityBurstGroupingModel` and
 `BurstWorkflowController`, which need the full app. `make check-drift` doesn't cover

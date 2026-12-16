@@ -123,9 +123,12 @@ most of the frame if there is no usable focus point. `--pixels` has no effect. T
 goes to `build/SoftFramesOutline`.
 
 The shares are much lower than in the normal measurement: a sharp frame can be at 60 % of the
-sharpest one because of pose or distance. Don't use the app's 85, 65 and 35 % labels here. On
-the photos tried so far, 40 % lost no clearly sharp frame. This is also an experiment that
-RawCull itself doesn't use.
+sharpest one because of pose or distance. The app's 85, 65 and 35 % labels don't apply here.
+
+This is RawCull's own measurement: it runs the app's `SubjectOutlineDetail.swift`. In the app it
+is the option **Scoring Parameters → Measure only inside the bird or animal**, off by default,
+and frames below 50 % of the burst's sharpest are labelled *Possibly soft*.
+[OutlineTestPlan.md](OutlineTestPlan.md) describes how to test it in the app.
 
 The photos must be on a drive macOS lets the test read. If the run fails with "No bursts were
 ranked" for photos on an external drive, copy them to the internal one.
