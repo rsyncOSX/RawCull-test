@@ -24,6 +24,9 @@ struct BurstAgreementExport {
         let scores: [String: Float]
         /// What each file was scored around: outline, head, focus point, subject or frame.
         let areas: [String: String]
+        /// With `outline`: SubjectHeadDetail's score of every photo with a clear head, and photos without any subject.
+        let heads: [String: Float]
+        let noSubject: [String]
         let bursts: [Burst]
     }
     struct Report: Encodable { let similarity: String; let folders: [Folder]; let complete: Bool }
@@ -129,6 +132,7 @@ struct BurstAgreementExport {
         for item in results where areas[item.id] == nil {
             areas[item.id] = item.breakdown?.focusEvidence?.winningSaliencyRect == nil ? "frame" : "subject"
         }
+        var heads: [String: Float] = [:], noSubject: [String] = []
         if let segmentation, outline {
             let detail = OutlineDetail(segmentation: segmentation)
             scores = [:]
@@ -136,6 +140,8 @@ struct BurstAgreementExport {
                 let result = try await detail.score(file)
                 scores[file.id] = result?.value
                 areas[file.id] = result?.area
+                heads[file.name] = result?.head
+                if result?.hasSubject == false { noSubject.append(file.name) }
             }
         }
         let saliency = Dictionary(uniqueKeysWithValues: results.compactMap { item in item.saliency.map { (item.id, $0) } })
@@ -181,6 +187,6 @@ struct BurstAgreementExport {
                                          uniquingKeysWith: { first, _ in first }),
                       areas: Dictionary(files.compactMap { file in areas[file.id].map { (file.name, $0) } },
                                         uniquingKeysWith: { first, _ in first }),
-                      bursts: bursts)
+                      heads: heads, noSubject: noSubject, bursts: bursts)
     }
 }

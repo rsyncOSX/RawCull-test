@@ -125,9 +125,20 @@ goes to `build/SoftFramesOutline`.
 The shares are much lower than in the normal measurement: a sharp frame can be at 60 % of the
 sharpest one because of pose or distance. The app's 85, 65 and 35 % labels don't apply here.
 
+With `--outline` a second table covers every scored photo, also those outside bursts and in bursts
+where every frame is soft. It shows what happens if frames below a minimum score were marked too.
+This is an experiment: RawCull has no minimum score. The scores depend on the animal's size in the
+frame and on the camera, so try a minimum on several shoots before trusting it.
+
+Last comes the head rule, which RawCull's soft-frame check uses: SAM 3 finds the animal's head, and
+`SubjectHeadDetail.swift` measures its finest detail on a fixed scale, so it also works in bursts
+where every frame is soft. `build/SoftFramesOutline/heads.csv` lists the head score and label of
+every photo. [The results of 19 December 2026](Results/2026-12-19-soft-frames-tagged.md) show how the limit was set.
+
 This is RawCull's own measurement: it runs the app's `SubjectOutlineDetail.swift`. In the app it
 is the soft-frame check in burst review: press **C** in an open burst, or run **Soft frames** under
-**Burst checks**. Frames below 50 % of the burst's sharpest are labelled *Possibly soft*.
+**Burst checks**. Frames with a soft head are labelled *Possibly soft*; without a clear head, frames
+below 50 % of the burst's sharpest are.
 [OutlineTestPlan.md](OutlineTestPlan.md) describes how to test it in the app.
 
 The photos must be on a drive macOS lets the test read. If the run fails with "No bursts were

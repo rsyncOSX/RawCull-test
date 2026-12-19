@@ -40,6 +40,12 @@ from RunBurstAgreement import RAW, ROOT, read, run_export
 
 # 85, 65 and 35 % are where the app's Sharp, Good, Check and Soft labels change.
 CUTOFFS = (0.95, 0.90, 0.85, 0.80, 0.75, 0.70, 0.65, 0.60, 0.50, 0.40, 0.35)
+# RawCull labels a frame Possibly soft below this share of its burst's sharpest (possiblySoftLimit).
+APP_LIMIT = 0.50
+# SubjectHeadDetail.possiblySoftLimit in the app code.
+HEAD_LIMIT = 0.042
+# Lowest scores tried on top of APP_LIMIT with --outline, to catch bursts that are soft throughout.
+MINIMUMS = (0, 0.30, 0.35, 0.40, 0.45, 0.50)
 # A cutoff may set aside at most this share of the good frames to be suggested.
 GOOD_LOSS = 0.02
 RATING = re.compile(r'\bxmp:Rating\s*(?:=\s*["\']|>)\s*(-?\d+)')
@@ -108,6 +114,73 @@ def at_cutoff(frames, cutoff):
     found = sum(item['share'] < cutoff for item in soft)
     lost = sum(item['share'] < cutoff for item in good)
     return {'cutoff': cutoff, 'setAside': found + lost, 'found': found, 'soft': len(soft), 'lost': lost, 'good': len(good)}
+
+
+def with_minimum(report, marks, minimum):
+    """Every scored photo, also outside bursts and in all-soft bursts: marked when it is below
+    APP_LIMIT in its burst or scores below `minimum`."""
+    result = {'minimum': minimum, 'found': 0, 'soft': 0, 'lost': [], 'good': 0}
+    for folder in report['folders']:
+        low = set()
+        for burst in folder['bursts']:
+            best = max(item['sharpness'] for item in burst['candidates'])
+            low.update(item['name'] for item in burst['candidates'] if item['sharpness'] < APP_LIMIT * best)
+        for name, score in folder['scores'].items():
+            marked = name in low or score < minimum
+            if marks[folder['path']].get(name):
+                result['soft'] += 1
+                result['found'] += marked
+            else:
+                result['good'] += 1
+                if marked:
+                    result['lost'].append(name)
+    return result
+
+
+def show_minimums(report, marks):
+    rows = [with_minimum(report, marks, minimum) for minimum in MINIMUMS]
+    print(f'\nAll scored photos, marked below {APP_LIMIT:.0%} of the burst\'s sharpest or below a minimum score:')
+    print(f'\n{"minimum":<9}{"soft found":>13}{"good marked":>14}')
+    for row in rows:
+        name = f'{row["minimum"]:.2f}' if row['minimum'] else 'none'
+        print(f'{name:<9}{f"{row["found"]} of {row["soft"]}":>13}{f"{len(row["lost"])} of {row["good"]}":>14}')
+    print('Scores depend on the animal\'s size and the camera, so a minimum that fits here may not fit another shoot.')
+
+
+def head_rule(report, marks, limit=HEAD_LIMIT):
+    """One row per photo. A clear head is judged on its own score. Without one, an animal is
+    compared with its burst (APP_LIMIT), and a photo without any animal has no subject."""
+    rows = []
+    for folder in report['folders']:
+        low, heads = set(), folder.get('heads', {})
+        for burst in folder['bursts']:
+            best = max(item['sharpness'] for item in burst['candidates'])
+            low.update(item['name'] for item in burst['candidates'] if item['sharpness'] < APP_LIMIT * best)
+        for name in folder['scores']:
+            head = heads.get(name)
+            if head is not None:
+                label = 'possibly soft' if head < limit else ''
+            elif name in folder.get('noSubject', []):
+                label = 'no subject'
+            else:
+                label = 'possibly soft' if name in low else ''
+            rows.append({'file': name, 'soft': bool(marks[folder['path']].get(name)), 'head': head, 'label': label})
+    return rows
+
+
+def show_heads(rows):
+    soft = [row for row in rows if row['soft']]
+    good = [row for row in rows if not row['soft']]
+    print(f'\nHead rule, as in RawCull: possibly soft when the head scores below {HEAD_LIMIT}.')
+    for label in ('possibly soft', 'no subject'):
+        print(f'{label:<14}{sum(row["label"] == label for row in soft):>4} of {len(soft)} soft,'
+              f'{sum(row["label"] == label for row in good):>4} of {len(good)} good')
+    print('Soft frames without a label: ' + (', '.join(sorted(row['file'] for row in soft if not row['label'])) or 'none'))
+    print('Good frames with a label: ' + (', '.join(sorted(row['file'] for row in good if row['label'])) or 'none'))
+    below = [row['head'] for row in soft if row['head'] is not None and row['head'] < HEAD_LIMIT]
+    above = [row['head'] for row in good if row['head'] is not None]
+    if below and above:
+        print(f'Closest to the limit: soft {max(below):.4f}, good {min(above):.4f}.')
 
 
 def suggested(rows):
@@ -198,6 +271,15 @@ def main():
         print(f'\nScored around: {scored_areas(report)}.')
     frames, missed = collect(report, marks)
     show(frames, missed)
+    if options.outline:
+        show_minimums(report, marks)
+        rows = head_rule(report, marks)
+        show_heads(rows)
+        with output.with_name('heads.csv').open('w', newline='', encoding='utf-8') as file:
+            writer = csv.writer(file)
+            writer.writerow(['file', 'your mark', 'head score', 'label'])
+            writer.writerows([row['file'], 'soft' if row['soft'] else 'good',
+                              '' if row['head'] is None else f'{row["head"]:.4f}', row['label']] for row in rows)
     if frames:
         frames.sort(key=lambda item: (item['soft'], item['share']))
         path = output.with_name('frames.csv')

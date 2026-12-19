@@ -1,7 +1,7 @@
 # TestFlight plan: the soft-frame check
 
 For RawCull 3.5.4, with the soft-frame check in burst review. The check measures sharpness
-inside the bird or animal, marks frames as *Possibly soft*, and ranks the burst again. It needs
+inside the bird or animal and in its head, marks frames as *Possibly soft* or *No subject*, and ranks the burst again. It needs
 the SAM 3 model and runs only when you start it:
 
 - **One burst:** open it and press **C**, or click **Check for Soft Frames**.
@@ -14,10 +14,10 @@ catalog scoring always uses the quick measurement.
 |---|---|---|---|
 | [1. Set-up](#1-set-up) | Is the right build installed? | 10 min | model download |
 | [2. Known photos](#2-known-photos) | Does the app give the results we measured? | 15 min | 5 min |
-| [3. Your judgement](#3-your-judgement) | Are the labels useful? **The most important part** | 30–45 min | 2–3 s per photo |
+| [3. Your judgement](#3-your-judgement) | Are the labels useful? **The most important part** | 30–45 min | about 4 s per photo |
 | [4. Cancelling and saved results](#4-cancelling-and-saved-results) | Does it stay consistent? | 20 min | 10 min |
 | [5. Without SAM 3](#5-without-sam-3) | Does it say what is missing? | 10 min | model download |
-| [6. Large catalog](#6-large-catalog) | Is the speed acceptable? | 5 min | 45 min per 1,000 photos |
+| [6. Large catalog](#6-large-catalog) | Is the speed acceptable? | 5 min | 70 min per 1,000 photos |
 | [7. The rest of the app](#7-the-rest-of-the-app) | Did anything else break? | 10 min | – |
 
 Short on time? Do parts 1, 2 and 3.
@@ -44,35 +44,33 @@ scores and models.
 ## 2. Known photos
 
 Open a copy of `~/TestImages` (112 photos) as a catalog, choose **Find Burst Groups**, and run
-**Soft frames** for **All bursts**. It takes about 5 minutes.
+**Soft frames** for **All bursts**. It takes about 8 minutes.
 
-The table shows what we measured on 19 December 2026 with RawCull's own code (subject
-outline v1, default burst grouping). A frame close to 50 % can fall on either
-side, so only the frames in bold must match.
+The table shows what we measured on 19 December 2026 with RawCull's own code (subject head v1,
+default burst grouping). It agrees with the hand-made tags in
+[the results](Results/2026-12-19-soft-frames-tagged.md), except for four slightly soft or odd frames
+that get no label: 4767, 4848, 4883 and 4885.
 
 | Burst | Should be *Possibly soft* | Should **not** be labelled |
 |---|---|---|
-| Puffin, 4755–4768 | **4759**; also 4758, near 50 % | 4755–4757, 4761–4768 |
-| Puffin, 4829–4847 | **4847**; also 4845, near 50 % | 4829–4844, 4846 |
-| Puffin, 4861–4905 | **4888, 4889, 4894–4896, 4898–4905** | 4861–4886, 4890–4892; 4887, 4893 and 4897 are at 57–60 % |
+| Puffin, 4755–4768 | **4758, 4759** | 4755–4757, 4761–4768 |
+| Puffin, 4829–4847 | **4847** | 4829–4846 |
+| Puffin, 4861–4905 | **4886–4889, 4894–4896, 4898–4905** | 4861–4885, 4890–4893, 4897 |
+| Black grouse, 7373–7380 | **all** | none |
 | Squirrel, 4599–4604 | none | all |
 | Owl, 5252–5256 | none | all |
-| Black grouse, 7373–7380, 8267–8271, 8347–8351 and 8620–8624 | none | all |
+| Black grouse, 8267–8271, 8347–8351 and 8620–8624 | none | all |
 | Musk ox, 7606–7608 and 7655–7656 | none | all |
 
-This table checks that the app measures as we did, not that every label is right. In 100 % crops
-4759, 4896 and 4901 are clearly soft, but 4845 looks sharp, and 4847 shows mostly the bird's body
-and is hard to judge. Use [part 3](#3-your-judgement) for what you think of the labels.
-
-4848–4849 and 4856–4859 have frames without a bird. Ignore their labels. 4856–4859 are measured
-around the focus point, and the line at the image should say so.
+4849 and 4856–4859 have no bird and should say **No subject**.
 
 - [ ] The bold frames are marked *Possibly soft*.
 - [ ] The frames in the last column aren't.
 - [ ] **Burst checks** shows *Done* for **Soft frames**, and says how many frames may be soft.
 
 **With the MacMini4 drive connected**, these folders in `Downloads` add other birds. They were
-measured with the same method:
+measured with the earlier method, which compared frames within the burst only. Expect differences,
+and judge by the photo:
 
 | Folder | Should be *Possibly soft* | Should **not** be labelled |
 |---|---|---|
@@ -81,8 +79,9 @@ measured with the same method:
 | `RawCullTestCards2/Owl_Jun2025` | **5228**; also 5227, near 50 % | 5218–5226, 5229 |
 | `RawCullTestCards2/Grouse_LomOsv_May2026` | **1516, 1517** | 1512–1515 |
 
-**Known weakness, not a bug:** in `RawCullTestCards2`, the soft owls 5060–5066 and the soft
-plovers 0420–0422 get **no** label. Nearly the whole burst is soft, or the difference is small.
+**Worth checking:** in `RawCullTestCards2`, the soft owls 5060–5066 and the soft plovers 0420–0422
+got **no** label with the earlier method, because nearly the whole burst is soft. The head
+measurement should find them, but that hasn't been measured.
 
 **Open a burst with marked frames:**
 
@@ -91,7 +90,8 @@ plovers 0420–0422 get **no** label. Nearly the whole burst is soft, or the dif
 - [ ] The filmstrip shows *Possibly soft* on the marked frames. With AI comments it says *Soft?*.
 - [ ] The line at the image shows the label and the share, for example *Possibly soft · 42% of the
       burst's sharpest · measured on the subject*.
-- [ ] The frame marked *Sharpest* is never also *Possibly soft*.
+- [ ] In a burst with sharp frames, the one marked *Sharpest* isn't also *Possibly soft*. In a burst
+      that is soft throughout, such as 7373–7380, it can be.
 - [ ] Nothing was rejected or rated by RawCull.
 
 **Close-ups show how it was measured.** Look at a **Close-ups** card in the same burst:
@@ -103,7 +103,7 @@ plovers 0420–0422 get **no** label. Nearly the whole burst is soft, or the dif
 ## 3. Your judgement
 
 Use a real shoot you know, preferably with birds in flight. About 200–300 photos is enough,
-and takes roughly 10 minutes to check.
+and takes roughly 15–20 minutes to check.
 
 **Judge before you look at the labels**, or they will influence you:
 
@@ -130,7 +130,7 @@ How to read it:
 
 | Result | Meaning |
 |---|---|
-| Almost every labelled frame really is soft | The 50 % limit works. It could even be raised |
+| Almost every labelled frame really is soft | The limit works. It could even be raised |
 | More than about 1 in 10 labelled frames is one you would keep | The limit is too strict |
 | Most soft frames have no label | It helps with the order, but isn't a soft-frame finder |
 
@@ -211,7 +211,7 @@ you don't need the Mac, and open **Activity Monitor**.
 | Memory pressure: green, yellow or red | |
 
 - [ ] It finishes without stopping or crashing.
-- [ ] Expected time: about 45 minutes per 1,000 photos on an M4.
+- [ ] Expected time: about 70 minutes per 1,000 photos on an M3 Pro.
 - [ ] Meanwhile you can browse and rate photos without long delays.
 - [ ] Memory use levels out instead of rising all the way through.
 
@@ -245,6 +245,6 @@ of the Close-ups card helps, because it shows how the photo was measured.
 | Is the time acceptable? | |
 | Would you run the check on every shoot? | |
 
-Your answers decide whether the 50 % limit stays. Send the folder from part 3 with its XMP files
+Your answers decide whether the limit stays. Send the folder from part 3 with its XMP files
 along: `make soft-frames` can then measure your own marks (see
 [BurstMeasurements.md](BurstMeasurements.md)).
