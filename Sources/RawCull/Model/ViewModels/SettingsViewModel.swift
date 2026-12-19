@@ -11,6 +11,17 @@ import OSLog
 private actor SettingsFileWriter {
     static let shared = SettingsFileWriter()
 
+    /// Copies a file that could not be loaded beside itself before it is overwritten.
+    func archiveUnreadable(_ fileURL: URL) {
+        let timestamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+        let archive = fileURL.deletingLastPathComponent().appendingPathComponent("settings-corrupt-\(timestamp).json")
+        do {
+            try FileManager.default.copyItem(at: fileURL, to: archive)
+        } catch {
+            Logger.process.warning("SettingsFileWriter: could not archive unreadable settings: \(error.localizedDescription)")
+        }
+    }
+
     func write(_ data: Data, to fileURL: URL) throws {
         try FileManager.default.createDirectory(
             at: fileURL.deletingLastPathComponent(),
@@ -59,6 +70,8 @@ final class SettingsViewModel {
 
     /// Retained so callers can `await ensureLoaded()` before reading settings.
     @ObservationIgnored private var loadTask: Task<Void, Never>?
+    /// The stored file could not be loaded, so the next save archives it first.
+    @ObservationIgnored private var storedFileIsUnreadable = false
 
     init(settingsFileURL: URL? = nil, loadOnInit: Bool = true) {
         // Phase 1: all stored properties must be set before self can be captured.
@@ -120,8 +133,6 @@ final class SettingsViewModel {
     var scoringQuality: SharpnessScoringQuality = .fast
     /// Image source used for sharpness scoring (default: embedded camera preview)
     var scoringSource: SharpnessScoringSource = .embeddedPreview
-    /// Score sharpness inside the subject's outline, found with SAM 3 (default: off)
-    var scoringUsesOutline: Bool = false
 
     // MARK: - Focus Mask Parameters
 
@@ -172,6 +183,7 @@ final class SettingsViewModel {
             guard FileManager.default.fileExists(atPath: fileURL.path) else {
                 Logger.process.debugMessageOnly("Settings file not found, using defaults")
                 persistenceFailure = nil
+                storedFileIsUnreadable = false
                 return
             }
 
@@ -199,7 +211,6 @@ final class SettingsViewModel {
                 self.scoringPhotoType = savedSettings.scoringPhotoType
                 self.scoringQuality = savedSettings.scoringQuality
                 self.scoringSource = savedSettings.scoringSource
-                self.scoringUsesOutline = savedSettings.scoringUsesOutline
                 self.focusMaskPreBlurRadius = savedSettings.focusMaskPreBlurRadius
                 self.focusMaskThreshold = savedSettings.focusMaskThreshold
                 self.focusMaskEnergyMultiplier = savedSettings.focusMaskEnergyMultiplier
@@ -209,8 +220,10 @@ final class SettingsViewModel {
             }
 
             persistenceFailure = nil
+            storedFileIsUnreadable = false
             Logger.process.debugMessageOnly("SettingsManager: Settings loaded successfully")
         } catch {
+            storedFileIsUnreadable = true
             persistenceFailure = SettingsPersistenceFailure(operation: .load, message: error.localizedDescription)
             Logger.process.errorMessageOnly("Failed to load settings: \(error.localizedDescription)")
         }
@@ -243,7 +256,6 @@ final class SettingsViewModel {
                 scoringPhotoType: scoringPhotoType,
                 scoringQuality: scoringQuality,
                 scoringSource: scoringSource,
-                scoringUsesOutline: scoringUsesOutline,
                 focusMaskPreBlurRadius: focusMaskPreBlurRadius,
                 focusMaskThreshold: focusMaskThreshold,
                 focusMaskEnergyMultiplier: focusMaskEnergyMultiplier,
@@ -258,6 +270,10 @@ final class SettingsViewModel {
 
             // Offload blocking directory creation and file write to a background thread
             // to avoid stalling the MainActor. data and URLs are Sendable value types.
+            if storedFileIsUnreadable {
+                storedFileIsUnreadable = false
+                await SettingsFileWriter.shared.archiveUnreadable(fileURL)
+            }
             try await SettingsFileWriter.shared.write(data, to: fileURL)
 
             persistenceFailure = nil
@@ -334,7 +350,6 @@ final class SettingsViewModel {
                 scoringPhotoType: self.scoringPhotoType,
                 scoringQuality: self.scoringQuality,
                 scoringSource: self.scoringSource,
-                scoringUsesOutline: self.scoringUsesOutline,
                 focusMaskPreBlurRadius: self.focusMaskPreBlurRadius,
                 focusMaskThreshold: self.focusMaskThreshold,
                 focusMaskEnergyMultiplier: self.focusMaskEnergyMultiplier,
@@ -366,7 +381,6 @@ struct SavedSettings: Codable {
     let scoringPhotoType: SharpnessPhotoType
     let scoringQuality: SharpnessScoringQuality
     let scoringSource: SharpnessScoringSource
-    let scoringUsesOutline: Bool
 
     let focusMaskPreBlurRadius: Float
     let focusMaskThreshold: Float
@@ -391,7 +405,6 @@ struct SavedSettings: Codable {
         scoringPhotoType: SharpnessPhotoType = .auto,
         scoringQuality: SharpnessScoringQuality = .fast,
         scoringSource: SharpnessScoringSource = .embeddedPreview,
-        scoringUsesOutline: Bool = false,
         focusMaskPreBlurRadius: Float = 1.92,
         focusMaskThreshold: Float = 0.46,
         focusMaskEnergyMultiplier: Float = 7.62,
@@ -413,7 +426,6 @@ struct SavedSettings: Codable {
         self.scoringPhotoType = scoringPhotoType
         self.scoringQuality = scoringQuality
         self.scoringSource = scoringSource
-        self.scoringUsesOutline = scoringUsesOutline
         self.scoringThumbnailMaxPixelSize = SharpnessScoringSizeOption.normalizedPixelSize(
             scoringThumbnailMaxPixelSize,
         )
@@ -445,7 +457,6 @@ struct SavedSettings: Codable {
             scoringPhotoType: (try? c.decode(SharpnessPhotoType.self, forKey: .scoringPhotoType)) ?? .auto,
             scoringQuality: scoringQuality,
             scoringSource: (try? c.decode(SharpnessScoringSource.self, forKey: .scoringSource)) ?? .embeddedPreview,
-            scoringUsesOutline: (try? c.decode(Bool.self, forKey: .scoringUsesOutline)) ?? false,
             focusMaskPreBlurRadius: (try? c.decode(Float.self, forKey: .focusMaskPreBlurRadius)) ?? 1.92,
             focusMaskThreshold: (try? c.decode(Float.self, forKey: .focusMaskThreshold)) ?? 0.46,
             focusMaskEnergyMultiplier: (try? c.decode(Float.self, forKey: .focusMaskEnergyMultiplier)) ?? 7.62,

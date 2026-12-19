@@ -9,7 +9,7 @@ A test bench for [RawCull](../RawCull). Its two uses:
    [Docs/Features/EyeState.md](Docs/Features/EyeState.md).
 
 It's a Swift package (macOS 27, Swift 6). It contains only the RawCull code those
-tests need: 77 of RawCull's 355 source files.
+tests need: 79 of RawCull's 373 source files.
 
 ## Layout
 
