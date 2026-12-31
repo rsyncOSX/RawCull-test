@@ -86,18 +86,27 @@ releaseafcomparison:
 		-derivedDataPath "$(RELEASE_TEST_DERIVED_DATA)"
 
 # Installed Qwen answers one vision request: make qwentest IMAGE=/path/to/photo.ARW
+# The test reads a local copy, build/QwenTest/photo.*, overwritten on every run: macOS can
+# stop the test process from opening files on external drives.
 qwentest:
 	@test -n "$(IMAGE)" || (echo 'Set IMAGE to a photo file'; exit 1)
+	@mkdir -p build/QwenTest
+	image="$(IMAGE)"; copy="$(CURDIR)/build/QwenTest/photo.$${image##*.}"; \
+	cp "$$image" "$$copy" && \
 	TEST_RUNNER_RAWCULL_QWEN_RUN=1 \
 	TEST_RUNNER_RAWCULL_QWEN_BUNDLE="$(RELEASE_QWEN)" \
-	TEST_RUNNER_RAWCULL_QWEN_IMAGE="$(IMAGE)" \
+	TEST_RUNNER_RAWCULL_QWEN_IMAGE="$$copy" \
 	$(XCODE_TEST) -configuration Debug -only-testing:RawCullTests/QwenRealModelTests
 
 # Single image Combined Review: make combinedreviewtest IMAGE=/path/to/photo.ARW
+# Reads a local copy, build/CombinedReviewTest/photo.*, for the same reason as qwentest.
 combinedreviewtest:
 	@test -n "$(IMAGE)" || (echo 'Set IMAGE to a photo file'; exit 1)
+	@mkdir -p build/CombinedReviewTest
+	image="$(IMAGE)"; copy="$(CURDIR)/build/CombinedReviewTest/photo.$${image##*.}"; \
+	cp "$$image" "$$copy" && \
 	TEST_RUNNER_RAWCULL_COMBINED_REVIEW_RUN=1 \
-	TEST_RUNNER_RAWCULL_COMBINED_REVIEW_IMAGE="$(IMAGE)" \
+	TEST_RUNNER_RAWCULL_COMBINED_REVIEW_IMAGE="$$copy" \
 	TEST_RUNNER_RAWCULL_COMBINED_REVIEW_QWEN="$(RELEASE_QWEN)" \
 	TEST_RUNNER_RAWCULL_COMBINED_REVIEW_SAM3="$(RELEASE_SAM3)" \
 	TEST_RUNNER_RAWCULL_COMBINED_REVIEW_CLIP="$(RELEASE_CLIP)" \
