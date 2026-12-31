@@ -135,7 +135,10 @@ frame and on the camera, so try a minimum on several shoots before trusting it.
 Last comes the head rule, which RawCull's soft-frame check uses: SAM 3 finds the animal's head, and
 `SubjectHeadDetail.swift` measures its finest detail on a fixed scale, so it also works in bursts
 where every frame is soft. `heads.csv` lists the head score and label of
-every photo. [The results of 19 December 2026](Results/2026-12-19-soft-frames-tagged.md) show how the limit was set.
+every photo. The limit was set on 19 December 2026 with 112 tagged
+photos: no head scored between 0.0367 (soft) and 0.0472 (in focus). It found 31 of 35 soft frames and
+marked none of the 77 in focus. [The tags and measurements](../Tests/Fixtures/soft-frame-tags-2026-12-19.csv)
+are the answer key for `make soft-frames`.
 
 This is RawCull's own measurement: it runs the app's `SubjectOutlineDetail.swift`. In the app it
 is the soft-frame check in burst review: press **C** in an open burst, or run **Soft frames** under

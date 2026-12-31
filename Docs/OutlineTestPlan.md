@@ -47,8 +47,8 @@ Open a copy of `~/TestImages` (112 photos) as a catalog, choose **Find Burst Gro
 **Soft frames** for **All bursts**. It takes about 8 minutes.
 
 The table shows what we measured on 19 December 2026 with RawCull's own code (subject head v1,
-default burst grouping). It agrees with the hand-made tags in
-[the results](Results/2026-12-19-soft-frames-tagged.md), except for four slightly soft or odd frames
+default burst grouping). It agrees with the
+[hand-made tags](../Tests/Fixtures/soft-frame-tags-2026-12-19.csv), except for four slightly soft or odd frames
 that get no label: 4767, 4848, 4883 and 4885.
 
 | Burst | Should be *Possibly soft* | Should **not** be labelled |

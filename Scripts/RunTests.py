@@ -39,7 +39,7 @@ from ResultsFolder import new_folder, results_root
 ROOT = Path(__file__).resolve().parent.parent
 RAW = {'.arw', '.nef', '.cr2', '.cr3', '.raf', '.dng', '.orf', '.rw2'}
 IMAGE_LIST = ROOT / 'Tests/Fixtures/TestImages.json'
-TAGS = ROOT / 'Docs/Results/2026-12-19-soft-frames-tagged.csv'
+TAGS = ROOT / 'Tests/Fixtures/soft-frame-tags-2026-12-19.csv'
 PREPARED = ROOT / 'build/TestPhotos'
 # One whole burst where the bird is unmistakably out of focus or missing in every frame (checked by eye,
 # 2026-12-31). Not among the tagged photos. A whole burst, because RawCull compares frames within one.

@@ -5,7 +5,7 @@ Example:
   python3 -B Scripts/CheckSoftFrames.py ~/RawCullTestResults/<run>/soft-frames/rankings.json
 
 Compares an outline run (RunSoftFrames.py --outline) with the saved tags and measurements in
-Docs/Results/2026-12-19-soft-frames-tagged.csv, for the tagged photos that are in the run. It fails when:
+Tests/Fixtures/soft-frame-tags-2026-12-19.csv, for the tagged photos that are in the run. It fails when:
 
   - a photo's head score moved more than --tolerance from the saved one: another photo with the
     same name, or a change in RawCull, the packages, the models or macOS;
@@ -27,7 +27,7 @@ import sys
 
 from RunSoftFrames import head_rule
 
-DEFAULT_TAGS = Path(__file__).resolve().parent.parent / 'Docs/Results/2026-12-19-soft-frames-tagged.csv'
+DEFAULT_TAGS = Path(__file__).resolve().parent.parent / 'Tests/Fixtures/soft-frame-tags-2026-12-19.csv'
 
 
 def check(report, saved, tolerance, known_soft=()):

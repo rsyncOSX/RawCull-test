@@ -1,7 +1,8 @@
 # Review of the test code, 22 December 2026
 
 Reviewed: RawCull-test `05270fe`, with RawCull `version-3.5.4` (`6dcd4657`, build 494) and
-RawBrowse `version-1.3.3` (`09d1fed`). No code was changed.
+RawBrowse `version-1.3.3` (`09d1fed`). No code was changed. Several findings are fixed since; the
+results of the latest run are in [QualityReport.md](QualityReport.md).
 
 ## Summary
 
@@ -99,12 +100,12 @@ In order of value.
 1. **Head rule against the saved tags.** A check like `make eyestatecheck`: run the outline
    measurement on the tagged photos and fail if the head rule finds fewer soft frames or marks
    more good ones. The tags are in
-   [soft-frames-tagged.csv](Results/2026-12-19-soft-frames-tagged.csv), so no XMP sidecars are
+   [soft-frame-tags-2026-12-19.csv](../Tests/Fixtures/soft-frame-tags-2026-12-19.csv), so no XMP sidecars are
    needed. This guards against regressions only: the limit was chosen on these photos.
 2. **A second tagged shoot.** The head limit of 0.042 comes from one set of photos. Another
    shoot, with other species, animals facing away and portraits, would say how well it holds.
 3. **Scores and bursts against a saved run.** Compare a new outline run with
-   [outline-TestImages.csv](Results/2026-12-19-outline-TestImages.csv): same 13 bursts, same
+   a saved one: same 13 bursts, same
    order, scores within a small tolerance. It would catch changes from RawCull, the packages,
    the models or macOS.
 4. **Real-photo semantic search.** No test here checks that a CLIP text search finds the right
@@ -114,40 +115,3 @@ In order of value.
    focus point lands where it should after rotation.
 6. **Eye state on photos of people.** The labeled set is not on this Mac. A copy kept with
    TestImages would let `make eyestatecheck` run with the others.
-
-## Test runs
-
-On this Mac, with the installed Qwen, SAM 3 and CLIP-DataComp models. The photo runs used
-copies of six photos from TestImages (4599, 4883, 5252, 7373, 7606, 8620), so nothing was
-written to the originals. `soft-frames` used a temporary copy of all 112, with XMP sidecars
-made from the 35 soft tags in
-[soft-frames-tagged.csv](Results/2026-12-19-soft-frames-tagged.csv).
-
-| Run | Result |
-|---|---|
-| `swift test` | Passed: 74 tests, opt-in tests skipped |
-| `make test-scripts` | Passed: 85 tests, 1 skipped |
-| `make check-drift` | 0 changed |
-| `make qwentest` | Passed |
-| `make combinedreviewtest` | Passed |
-| `make combinedselectiontest` | Passed |
-| `make combinedinputstest` | Passed |
-| `make releasesharpnesstest` | Passed: 66 of 66 comparisons |
-| `make releaseafcomparison` | Passed |
-| `make catalog-performance` | Passed |
-| `make combined-review` | Passed: 6 of 6 photos, about 19 minutes; the reviews still need a visual check |
-| `make eyestatetest` | Passed, but found no faces (finding 1) |
-| `make soft-frames SOFT_ARGS=--outline` | Ran on all 112 photos; same result as 19 December (below) |
-
-Not run: `make eyestatecheck` (the labeled photos of people are not on this Mac),
-`make burst-agreement` (it needs DxO sidecars, which TestImages does not have), and RawCull's
-and RawBrowse's own tests.
-
-The soft-frame numbers match
-[the 19 December results](Results/2026-12-19-soft-frames-tagged.md): the head rule found 31 of
-35 soft frames (26 *possibly soft*, 5 *no subject*) and marked none of the 77 in focus. It
-missed 4767, 4848, 4883 and 4885. The check without the head rule found 18 of 35 and marked
-one good frame.
-
-Passing means the code ran and its checks held. It says nothing about how good the sharpness
-ranking or the reviews are.
