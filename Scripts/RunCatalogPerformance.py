@@ -12,8 +12,9 @@ import signal
 import statistics
 import subprocess
 import sys
-import tempfile
 import time
+
+from ResultsFolder import new_folder
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = 2
@@ -317,7 +318,8 @@ def main(argv=None):
                 raise ValueError("Keep benchmark output outside the source catalog")
             output.mkdir(mode=0o700, parents=True, exist_ok=False)
         else:
-            output = Path(tempfile.mkdtemp(prefix="rawcull-catalog-performance-"))
+            output = new_folder("catalog-performance") / "benchmark"
+            output.mkdir(mode=0o700)
         environment = os.environ.copy()
         for name, value in {"RUN": "1", "INPUT": manifest["directory"], "OUTPUT": str(output),
                             "RUNS": str(args.runs), "STEPS": str(args.steps), "PIXELS": str(args.pixels)}.items():

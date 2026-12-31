@@ -5,7 +5,7 @@
 #   changed    differs: adapted here on purpose (see README) or RawCull moved on
 #   excerpt    part of a RawCull file, copied on purpose; not compared
 #   only here  not in RawCull: moved here (see CLEANUP.md) or new in RawCull-test
-# The last line sums up; only "changed" needs a look.
+# The last line sums up; only "changed" needs a look. Exits 1 when anything changed.
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 rawcull=${1:-"$here/../RawCull"}
@@ -43,4 +43,5 @@ PY
 cat "$report"
 awk '/^same/ { same++ } /^changed/ { changed++ } /^excerpt/ { excerpt++ } /^only here/ { only++ }
     END { printf "\n%d changed: %s (%d same, %d excerpts, %d only here)\n", changed,
-          changed ? "see the changed lines above" : "in sync", same, excerpt, only }' "$report"
+          changed ? "see the changed lines above" : "in sync", same, excerpt, only
+          exit (changed ? 1 : 0) }' "$report"

@@ -53,8 +53,11 @@ group with Vision instead, run the script directly without `--clip`.
 4. Run:
 
    ```bash
-   make soft-frames CATALOG=/path/to/card
+   make soft-frames CATALOG=/path/to/card ARGS=
    ```
+
+   `ARGS=` with nothing after it selects the normal sharpness score. Without it, `make soft-frames`
+   measures [inside the outline](#measure-inside-the-outline).
 
 Aim for at least 50 soft frames, from more than one shoot if you can.
 
@@ -86,7 +89,7 @@ What the result means for a guided cull:
 | Soft frames usually score lower, but every useful cutoff loses good ones | Show likely soft frames for a quick look; don't set them aside |
 | Close to 50 % | The sharpness measurement needs work first |
 
-`build/SoftFrames/frames.csv` lists every judged frame, starting with the good frames
+`frames.csv` in the result folder lists every judged frame, starting with the good frames
 that would be lost first. Look at those before trusting a cutoff.
 
 ### Measure around the head
@@ -97,7 +100,7 @@ the background. To see whether scoring the head works better on your photos, run
 card again:
 
 ```bash
-make soft-frames CATALOG=/path/to/card SOFT_ARGS=--head
+make soft-frames CATALOG=/path/to/card ARGS=--head
 ```
 
 Each photo is scored around the first of these that is found: the head (with SAM 3), the
@@ -105,7 +108,7 @@ focus point, the subject Vision finds, or most of the frame. So a photo without 
 point also gets a score. `Scored around` shows how many photos used each, and `frames.csv`
 shows it per judged frame.
 
-The result goes to `build/SoftFramesHead`, so you can compare it with the normal one. Expect
+Each run gets its own folder, so you can compare it with the normal one. Expect
 about two extra seconds per photo. This is an experiment: RawCull itself doesn't score heads.
 
 ### Measure inside the outline
@@ -115,12 +118,11 @@ area is mostly background, and slight blur disappears when the photo is shrunk t
 This version measures only the animal itself, in the full-size embedded preview:
 
 ```bash
-make soft-frames CATALOG=/path/to/card SOFT_ARGS=--outline
+make soft-frames CATALOG=/path/to/card ARGS=--outline
 ```
 
 SAM 3 finds the outline. Without one, the photo is scored around the focus point, or over
-most of the frame if there is no usable focus point. `--pixels` has no effect. The result
-goes to `build/SoftFramesOutline`.
+most of the frame if there is no usable focus point. `--pixels` has no effect.
 
 The shares are much lower than in the normal measurement: a sharp frame can be at 60 % of the
 sharpest one because of pose or distance. The app's 85, 65 and 35 % labels don't apply here.
@@ -132,7 +134,7 @@ frame and on the camera, so try a minimum on several shoots before trusting it.
 
 Last comes the head rule, which RawCull's soft-frame check uses: SAM 3 finds the animal's head, and
 `SubjectHeadDetail.swift` measures its finest detail on a fixed scale, so it also works in bursts
-where every frame is soft. `build/SoftFramesOutline/heads.csv` lists the head score and label of
+where every frame is soft. `heads.csv` lists the head score and label of
 every photo. [The results of 19 December 2026](Results/2026-12-19-soft-frames-tagged.md) show how the limit was set.
 
 This is RawCull's own measurement: it runs the app's `SubjectOutlineDetail.swift`. In the app it
@@ -165,7 +167,7 @@ frames but not all.
 If `agree` isn't clearly above `chance`, the pick doesn't predict your choice. If you have
 already deleted the rejects, the result says nothing about soft frames: use the test above.
 
-`build/BurstAgreement/bursts.csv` lists every compared burst, disagreements first.
+`bursts.csv` in the result folder lists every compared burst, disagreements first.
 
 ### From ratings saved in RawCull
 
@@ -181,27 +183,31 @@ separately. macOS may block access to RawCull's data; then copy `savedfiles.json
 
 ## Options
 
-Pass options through `SOFT_ARGS` for `soft-frames` and `AGREEMENT_ARGS` for
-`burst-agreement`:
+Pass options through `ARGS`:
 
 | Option | Works with | Use |
 |---|---|---|
 | `--pixels 2048` | both | Score at another preview size; the app's default is 1024 |
 | `--head` | `soft-frames` | Score around the head instead of the focus point |
 | `--outline` | `soft-frames` | Score inside the animal's outline at full size |
-| `--reuse` | both | Show the last result again without scoring; also picks up changed marks |
-| `--output build/Name` | both | Keep a result instead of overwriting the last one |
 | `--keyword portfolio` | `burst-agreement` | Use another DxO keyword |
 | `--limit 10` | `burst-agreement` | Only the first 10 folders, for a trial |
 
 ```bash
-make soft-frames CATALOG=/path/to/card SOFT_ARGS='--pixels 2048 --output build/SoftFrames2048'
+make soft-frames CATALOG=/path/to/card ARGS='--pixels 2048'
+```
+
+To compare an earlier run again without scoring, for example after changing marks, start the script
+itself:
+
+```bash
+python3 -B Scripts/RunSoftFrames.py /path/to/card --reuse --output ~/RawCullTestResults/<run>/soft-frames
 ```
 
 ## Good to know
 
-- The terminal shows totals only. The files in `build` hold file and folder names; git
-  ignores that folder.
+- The terminal shows totals only. The files in `~/RawCullTestResults/<run>` hold file and folder
+  names; that folder is outside the repository.
 - If a run fails, see `xcodebuild.log` in the output folder. The first run also builds the
   package and takes longer.
 - Results can differ by a burst or so between runs.

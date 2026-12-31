@@ -35,7 +35,8 @@ import re
 import sys
 
 from MeasureBurstAgreement import interval
-from RunBurstAgreement import RAW, ROOT, read, run_export
+from ResultsFolder import new_folder
+from RunBurstAgreement import RAW, read, run_export
 
 
 # 85, 65 and 35 % are where the app's Sharp, Good, Check and Soft labels change.
@@ -231,7 +232,7 @@ def main():
     area.add_argument('--head', action='store_true', help="measure sharpness around the animal's head; needs --sam3")
     area.add_argument('--outline', action='store_true', help="measure inside the animal's outline at full size; needs --sam3")
     parser.add_argument('--sam3', type=Path, help='SAM 3 model folder, used by --head and --outline')
-    parser.add_argument('--output', type=Path, help='default: build/SoftFrames, build/SoftFramesHead or build/SoftFramesOutline')
+    parser.add_argument('--output', type=Path, help='default: a new folder in ~/RawCullTestResults')
     parser.add_argument('--pixels', type=int, default=1024, choices=(512, 768, 1024, 1536, 2048),
                         help="preview size for sharpness scoring (default: 1024, the app's default)")
     parser.add_argument('--reuse', action='store_true', help='compare again with the saved rankings.json')
@@ -243,13 +244,14 @@ def main():
         sys.exit(f'CLIP model not found: {options.clip}')
     if (options.head or options.outline) and not options.reuse and not (options.sam3 and options.sam3.is_dir()):
         sys.exit(f'SAM 3 model not found: {options.sam3 or "use --sam3"}')
-    options.output = options.output or ROOT / ('build/SoftFramesHead' if options.head else
-                                        'build/SoftFramesOutline' if options.outline else 'build/SoftFrames')
+    if options.reuse and not options.output:
+        sys.exit('--reuse needs --output with the folder of the earlier run.')
     marks = find_soft(photos)
     if not marks:
         sys.exit('No rejected frames found. Press X on the soft frames in RawCull, then use File > Export Ratings to XMP.')
     total = sum(len(folder) for folder in marks.values())
     print(f'{sum(sum(folder.values()) for folder in marks.values())} of {total} photos in {len(marks)} folders are rejected.')
+    options.output = options.output or new_folder('soft-frames')
     options.output.mkdir(parents=True, exist_ok=True)
     output = options.output.resolve() / 'rankings.json'
     if not options.reuse:

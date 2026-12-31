@@ -76,6 +76,8 @@ struct EyeStateRealPhotoTests {
         print("Eye state: \(files.count) files, \(faces.count) faces; open \(faces.count { $0.state == .open }), "
             + "closed \(faces.count { $0.state == .closed }), unknown \(faces.count { $0.state == .unknown })")
         print("Eye state report: \(output.path)")
+        #expect(!faces.isEmpty, "No faces found: this says nothing about eye state. Use photos of people.")
+        #expect(model == nil || faces.contains { $0.eyes.model != nil }, "Qwen was set but judged no face")
         #expect(report.files.allSatisfy { $0.error == nil }, "Some files failed; see eye-state-report.json")
         #expect(report.files.allSatisfy { $0.modelError == nil }, "Qwen failed on some files; see modelError in eye-state-report.json")
     }

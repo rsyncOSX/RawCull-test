@@ -89,12 +89,11 @@ state because it only measures the decoded preview. RawCull itself culls ARW and
 other brands are a source of test faces, not a supported catalog.
 
 ```bash
-make eyestatetest RELEASE_CATALOG=/path/to/people-photos
+make eyestatetest CATALOG=/path/to/people-photos
 ```
 
-It judges faces with Qwen from `EYESTATE_QWEN` (default `RELEASE_QWEN`; set
-`EYESTATE_QWEN=` for aperture only) and writes to `EYESTATE_OUTPUT` (default
-`/tmp/rawcull-eye-state`):
+Without `CATALOG` it uses the people photos in `TestImages`. It judges faces with Qwen
+(`ARGS=--no-qwen` for aperture only) and writes to `eyestatetest` in the run's result folder:
 
 - `eye-state-report.json`: every face, both eyes, aperture, width, yaw, the model's answer,
   and the aperture and final states;
@@ -106,7 +105,7 @@ To calibrate:
 1. Open the photos and fill the `label` column with `open` or `closed` (leave it empty to skip).
 2. Run:
    ```bash
-   python3 -B Scripts/EvaluateEyeState.py /tmp/rawcull-eye-state/eye-state-labels.csv
+   python3 -B Scripts/EvaluateEyeState.py ~/RawCullTestResults/<run>/eyestatetest/eye-state-labels.csv
    ```
    It prints how the current thresholds do on your labels (a confusion table), a per-face
    table for the aperture, the model and the final state, and the aperture cut that separates
@@ -155,7 +154,7 @@ same photos caught 13, and three faces flipped between the runs. Asking about th
 well would catch one more for twice the time.
 
 Qwen can't run on saved numbers, and the photos stay out of the repository, so its check is
-opt-in: with the labeled photos in `RELEASE_CATALOG` and Qwen installed,
+opt-in: with Qwen installed,
 
 ```bash
 make eyestatecheck
@@ -163,8 +162,9 @@ make eyestatecheck
 
 runs `make eyestatetest`, copies the saved labels into the fresh sheet
 (`Scripts/CheckEyeStateAccuracy.py`), and fails if fewer than 10 closed faces are caught or any
-open face is called closed. It refuses to judge a run on another catalog or without Qwen
-answers. Run it after changing the prompt, the crop or the model, and bump
+open face is called closed. `TestImages` has 6 of the 41 labeled photos, with 14 labeled faces. On
+those, Qwen caught 3 of 6 closed faces on 2026-12-31 and called no open face closed, so 3 is the
+floor there. The check refuses to judge a run without any labeled photo or without Qwen answers. Run it after changing the prompt, the crop or the model, and bump
 `EyeStateModel.promptVersion`.
 
 ## In RawCull

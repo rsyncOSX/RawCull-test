@@ -35,6 +35,11 @@ struct QwenRealModelTests {
             instruction: "Describe the main visible subject in one short sentence.",
             image: image, maximumResponseTokens: 96,
         ))
+        if let output = environment["RAWCULL_QWEN_OUTPUT"] {
+            let url = URL(fileURLWithPath: output)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(response.utf8).write(to: url, options: .atomic)
+        }
         #expect(!response.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         await runtime.clear()
     }

@@ -1,0 +1,31 @@
+{
+  "about": "Photos used by Scripts/RunTests.py, relative to the TestImages folder. A name that ends with / means every raw photo in that folder.",
+  "minimal": {
+    "single": ["1_MixedSix/_DSC7656.ARW"],
+    "selection": ["1_MixedSix/"],
+    "review": ["1_MixedSix/_DSC1366.ARW", "1_MixedSix/_DSC7656.ARW"],
+    "sharpness": [
+      "4_Sharpness/_DSC1359.ARW", "4_Sharpness/_DSC1367.ARW", "4_Sharpness/_DSC1374.ARW",
+      "4_Sharpness/_DSC2089.ARW", "4_Sharpness/_DSC2094.ARW", "4_Sharpness/_DSC2098.ARW"
+    ],
+    "people": [
+      "3_People/DSC00864.ARW", "3_People/DSC01626.ARW", "3_People/DSC01640.ARW",
+      "3_People/DSC01694.ARW", "3_People/DSC01705.ARW", "3_People/DSC01710.ARW",
+      "3_People/DSCF0067.RAF", "3_People/_MG_1139.CR2"
+    ],
+    "performance": [
+      "2_Wildlife/_DSC0484.ARW", "2_Wildlife/_DSC0485.ARW", "2_Wildlife/_DSC0486.ARW",
+      "2_Wildlife/_DSC0487.ARW", "2_Wildlife/_DSC0488.ARW", "2_Wildlife/_DSC0489.ARW",
+      "2_Wildlife/_DSC0946.ARW", "2_Wildlife/_DSC0947.ARW", "2_Wildlife/_DSC0948.ARW",
+      "2_Wildlife/_DSC0949.ARW", "2_Wildlife/_DSC0950.ARW"
+    ]
+  },
+  "full": {
+    "single": ["1_MixedSix/_DSC7656.ARW"],
+    "selection": ["1_MixedSix/"],
+    "review": ["1_MixedSix/"],
+    "sharpness": ["4_Sharpness/"],
+    "people": ["3_People/"],
+    "performance": ["2_Wildlife/"]
+  }
+}

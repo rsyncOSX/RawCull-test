@@ -22,13 +22,12 @@ the contract tests and skips real-photo and model work. Default locations:
 
 | Variable | Default |
 |---|---|
-| `RELEASE_CATALOG` | `$HOME/Downloads` (ARW files directly in the folder, not subfolders) |
+| `CATALOG` | The test's photos in `$HOME/TestImages`; your own folder must have the ARW files directly in it |
 | `RELEASE_MODELS` | `$HOME/ModelAssets/Release/Models` |
-| `RELEASE_TEST_DERIVED_DATA` | `build/ReleaseTests` |
-| `INPUT_PROBE_OUTPUT` | `/tmp/rawcull-combined-input-probe` |
+| `RESULTS` | `$HOME/RawCullTestResults`; each run gets a new folder in it |
 
 macOS must allow the terminal or IDE that runs the tests to read the catalog folder. If
-access to Downloads is denied, grant it in System Settings → Privacy & Security.
+access is denied, grant it in System Settings → Privacy & Security, or use a folder in your home folder.
 
 To run only the sharpness contract tests, without photos:
 
@@ -43,8 +42,9 @@ xcodebuild test -scheme RawCull-test -configuration Release \
 
 ```sh
 make releasesharpnesstest
-# Optional: another catalog (default: $HOME/Downloads)
-make releasesharpnesstest RELEASE_CATALOG="/path/to/photos"
+# The whole sharpness folder, or your own photos
+make releasesharpnesstest SET=full
+make releasesharpnesstest CATALOG="/path/to/photos"
 ```
 
 The sharpness command selects `RawCullReleaseTests/ReleaseSharpnessTest` in a Release
@@ -71,7 +71,7 @@ and actual AF position. Every ARW is analyzed sequentially in 11 scenarios:
 - Wildlife at 2048 px, keeping Balanced quality fixed.
 - Wildlife using RAW Demosaic, keeping Balanced / 1024 px fixed.
 
-Each run writes `RawCull-Sharpness-<UUID>.md` in the catalog before analysis,
+Each run writes `sharpness-report.md` in its result folder before analysis,
 after each scenario, and at completion. The report includes configuration and
 algorithm identity, metadata, final/global/subject/broad AF scores, local patch
 scores, final/global ratios, blur sigma, saliency candidate counts, evidence
@@ -102,11 +102,10 @@ The opt-in run requires installed Qwen, OpenAI CLIP, and DataComp CLIP bundles:
 
 ```sh
 make combinedinputstest \
-  RELEASE_MODELS="$HOME/ModelAssets/Release/Models" \
-  INPUT_PROBE_OUTPUT="/tmp/rawcull-combined-input-probe"
+  RELEASE_MODELS="$HOME/ModelAssets/Release/Models"
 ```
 
-Both values shown are the defaults. RawCull's `INPUT_PROBE_MODELS` is `RELEASE_MODELS` here.
+The value shown is the default. RawCull's `INPUT_PROBE_MODELS` is `RELEASE_MODELS` here.
 
 The model root contains `Qwen/qwen3_vl_2b`, `CLIP-OpenAI`, and `CLIP-DataComp`.
 No photographs are required. The probe generates a grid, cyan circle, and four
@@ -134,20 +133,15 @@ The phase 1 diagnostic decision was RawCull's `Docs/combined-review-input-contra
 removed from RawCull in `a5757da1`; read it with
 `git -C ../RawCull show a5757da1^:Docs/combined-review-input-contract.md`.
 
-**Known failure on macOS 27.2.1:** `verify installed inputs` fails one expectation. It expects
-the exact Foundation Models error text "Session ended without producing a response" when
-Qwen's context is exhausted. RawCull fails at the same check, so this didn't come from the copy.
-All other probe steps run. See the README.
-
 ## AF-center operator comparison
 
 Export a fixed Wildlife / Balanced / 1024 px / embedded-preview dataset:
 
 ```sh
-make releaseafcomparison RELEASE_CATALOG="/path/to/burst-photos"
+make releaseafcomparison CATALOG="/path/to/burst-photos"
 python3 -m venv /tmp/rawcull-af-env
 /tmp/rawcull-af-env/bin/pip install numpy opencv-python
-/tmp/rawcull-af-env/bin/python Scripts/CompareAFSharpness.py "/path/to/AF-Comparison-UUID"
+/tmp/rawcull-af-env/bin/python Scripts/CompareAFSharpness.py ~/RawCullTestResults/<run>/releaseafcomparison/AF-Comparison
 ```
 
 The exporter runs the production PhotoAnalysisKit analyzer on each full frame and

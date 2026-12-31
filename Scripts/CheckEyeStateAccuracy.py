@@ -11,19 +11,27 @@ eye, and checks the final per-face state (face_state, Qwen when it answered):
   - closed faces caught must not fall below --min-closed-caught;
   - open faces called closed must not rise above --max-open-closed.
 
+When only some of the labeled photos are in the run (6 of 44 are in TestImages), the check uses
+those. The floor is then the closed faces that Qwen caught in them on 2026-12-31 (CAUGHT below).
+
 The photos stay local; only the saved measurements and labels are in the repository.
-Exit codes: 0 pass, 1 below the floors, 2 the run can't be checked (wrong catalog, no model
+Exit codes: 0 pass, 1 below the floors, 2 the run can't be checked (no labeled photos, no model
 answers, or no face columns).
 """
 
 import argparse
 import csv
+import json
 import sys
 from pathlib import Path
 
 import EvaluateEyeState as evaluator
 
 DEFAULT_LABELS = Path(__file__).resolve().parent.parent / "Tests/Fixtures/EyeState/eye-state-labels-2026-12-13.csv"
+
+# (file, face) of the closed faces caught in the labeled photos of TestImages: 3 of 6.
+CAUGHT = {("DSC00864.ARW", "3"), ("DSC01705.ARW", "2"), ("DSC01710.ARW", "2")}
+ALL_CAUGHT = 10
 
 
 def read(path):
@@ -35,8 +43,8 @@ def key(row):
     return (row.get("file", ""), row.get("face", ""), row.get("eye", ""))
 
 
-def check(sheet_path, labels_path, min_closed_caught, max_open_closed):
-    """Returns (exit code, report lines)."""
+def check(sheet_path, labels_path, min_closed_caught, max_open_closed, facts=None):
+    """Returns (exit code, report lines), and fills `facts` with the counts."""
     rows = read(sheet_path)
     labels = {key(row): (row.get("label") or "").strip().lower() for row in read(labels_path)}
     labels = {k: v for k, v in labels.items() if v in evaluator.LABELS}
@@ -45,6 +53,15 @@ def check(sheet_path, labels_path, min_closed_caught, max_open_closed):
         lines.append("The sheet has no face columns: run make eyestatetest from this version.")
         return 2, lines
 
+    photos, labeled_photos = {row["file"] for row in rows}, {name for name, _, _ in labels}
+    present = labeled_photos & photos
+    if not present:
+        lines.append("None of the labeled photos are in this run: run it on the catalog the labels came from.")
+        return 2, lines
+    labels = {k: v for k, v in labels.items() if k[0] in present}
+    lines.append(f"Labeled photos in this run: {len(present)} of {len(labeled_photos)}")
+    if min_closed_caught is None:
+        min_closed_caught = ALL_CAUGHT if present == labeled_photos else sum(name in present for name, _ in CAUGHT)
     by_key = {key(row): row for row in rows}
     missing = sorted(k for k in labels if k not in by_key)
     if missing:
@@ -67,6 +84,9 @@ def check(sheet_path, labels_path, min_closed_caught, max_open_closed):
                      f"{opened['closed']:>14}{opened['open']:>12}{opened['unknown']:>15}")
     final = tables["Final"]
     caught, wrong = final["closed"]["closed"], final["open"]["closed"]
+    if facts is not None:
+        facts.update(photos=len(present), photos_labeled=len(labeled_photos), closed=sum(final["closed"].values()),
+                     closed_caught=caught, open=sum(final["open"].values()), open_called_closed=wrong)
     failures = []
     if caught < min_closed_caught:
         failures.append(f"closed faces caught {caught} < {min_closed_caught}")
@@ -85,14 +105,18 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("sheet", type=Path, help="eye-state-labels.csv from make eyestatetest")
     parser.add_argument("--labels", type=Path, default=DEFAULT_LABELS, help="saved labeled sheet")
-    parser.add_argument("--min-closed-caught", type=int, default=10)
+    parser.add_argument("--min-closed-caught", type=int, help="default: as many as the saved run caught")
     parser.add_argument("--max-open-closed", type=int, default=0)
+    parser.add_argument("--json", type=Path, help="also save the counts here")
     args = parser.parse_args(argv)
+    facts = {}
     try:
-        code, lines = check(args.sheet, args.labels, args.min_closed_caught, args.max_open_closed)
+        code, lines = check(args.sheet, args.labels, args.min_closed_caught, args.max_open_closed, facts)
     except (OSError, ValueError, KeyError, csv.Error) as error:
         print(f"Cannot read the label sheet: {error!r}", file=sys.stderr)
         return 2
+    if args.json:
+        args.json.write_text(json.dumps(facts, indent=2) + "\n")
     print("\n".join(lines))
     return code
 

@@ -52,7 +52,25 @@ class CheckEyeStateAccuracyTests(unittest.TestCase):
         self.assertIn("closed faces caught 0 < 1", lines[-1])
 
     def test_refuses_a_run_on_another_catalog(self):
-        code, lines = self.run_check(sheet(files=("b",)))
+        other = write(SHEET_HEADER + "c.ARW,0,left,0.3,20,,open,,open,open,open,\n")
+        code, lines = self.run_check(other)
+        self.assertEqual(code, 2)
+        self.assertIn("None of the labeled photos", lines[-1])
+
+    def test_uses_the_labeled_photos_that_are_there(self):
+        facts = {}
+        code, lines = checker.check(sheet(files=("b",)), LABELS, None, 0, facts)
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(facts, {"photos": 1, "photos_labeled": 2, "closed": 0, "closed_caught": 0, "open": 1, "open_called_closed": 0})
+
+    def test_full_catalog_keeps_the_full_floor(self):
+        code, lines = checker.check(sheet(), LABELS, None, 0)
+        self.assertEqual(code, 1)
+        self.assertIn(f"closed faces caught 1 < {checker.ALL_CAUGHT}", lines[-1])
+
+    def test_refuses_a_labeled_photo_with_missing_faces(self):
+        labels = write(LABELS.read_text() + "b.ARW,1,left,0.3,20,,open,,open\n")
+        code, lines = checker.check(sheet(), labels, 1, 0)
         self.assertEqual(code, 2)
         self.assertIn("not in this run", lines[-1])
 

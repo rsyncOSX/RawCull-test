@@ -7,8 +7,9 @@ import os
 from pathlib import Path
 import platform
 import subprocess
-import tempfile
 import threading
+
+from ResultsFolder import new_folder
 
 
 def manifest_id(value):
@@ -76,7 +77,7 @@ def _main():
     parser.add_argument('--directory', type=Path, required=True,
                         help='Directory of input ARW files; every ARW in it is reviewed unless --frozen is given')
     parser.add_argument('--models', type=Path, default=Path.home() / 'ModelAssets/Release/Models')
-    parser.add_argument('--output', type=Path, help='New output directory; default: unique directory in /private/tmp')
+    parser.add_argument('--output', type=Path, help='New output directory; default: a new folder in ~/RawCullTestResults')
     parser.add_argument('--packages', type=Path, help='Existing Swift package cache (optional)')
     parser.add_argument('--frozen', action='store_true', help='Use the original six names and require their frozen hashes')
     parser.add_argument('--preflight-only', action='store_true')
@@ -110,7 +111,7 @@ def _main():
     print('Preflight passed: selected RAW files and installed model directories.', flush=True)
     if args.preflight_only:
         return 0
-    output = args.output.resolve() if args.output else Path(tempfile.mkdtemp(prefix='rawcull-six-', dir='/private/tmp')) / 'evidence'
+    output = args.output.resolve() if args.output else new_folder('combined-review') / 'evidence'
     if output.exists():
         parser.error('Output directory must not exist; previous evidence is never overwritten.')
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -131,8 +132,7 @@ def _main():
     command = ['xcodebuild', 'test', '-scheme', 'RawCull-test', '-destination', f'platform=macOS,arch={platform.machine()}',
                '-onlyUsePackageVersionsFromResolvedFile', '-enableCodeCoverage', 'NO', '-parallel-testing-enabled', 'NO',
                '-only-testing:RawCullTests/CombinedReviewRealModelTests',
-               '-derivedDataPath', '/private/tmp/RawCull-test-evaluation-build', '-resultBundlePath', str(output.parent / (output.name + '.xcresult')),
-               'CODE_SIGNING_ALLOWED=NO']
+               '-derivedDataPath', str(repository / 'build/Debug'), '-resultBundlePath', str(output.parent / (output.name + '.xcresult'))]
     if args.packages:
         command += ['-clonedSourcePackagesDirPath', str(args.packages.resolve()), '-disableAutomaticPackageResolution']
     print(f'Private evidence: {output}\nTest log: {output.parent / (output.name + ".log")}', flush=True)

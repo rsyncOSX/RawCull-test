@@ -13,7 +13,7 @@ struct ReleaseSharpnessTest {
         let config = try ReleaseRunConfiguration(environment: ProcessInfo.processInfo.environment)
         let files = try ReleaseRunConfiguration.discoverARWFiles(in: config.directory)
         try #require(!files.isEmpty, "No regular ARW files found in \(config.directory.path)")
-        let reportURL = config.directory.appendingPathComponent("RawCull-Sharpness-\(UUID().uuidString).md")
+        let reportURL = config.output.appendingPathComponent("sharpness-report.md")
         var report = ReleaseSharpnessReport(directory: config.directory, files: files)
         try report.write(to: reportURL)
         print("Sharpness: \(files.count) ARW files. Report: \(reportURL.path)")
@@ -198,7 +198,7 @@ extension ReleaseSharpnessTest {
         let run = try ReleaseRunConfiguration(environment: ProcessInfo.processInfo.environment)
         let files = try ReleaseRunConfiguration.discoverARWFiles(in: run.directory)
         try #require(!files.isEmpty)
-        let output = run.directory.appendingPathComponent("AF-Comparison-" + UUID().uuidString)
+        let output = run.output.appendingPathComponent("AF-Comparison")
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
         // RawCull-test: this file is under Tests/RawCullReleaseTests; the pins are at the package root.
         let pins = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -279,6 +279,9 @@ extension ReleaseSharpnessTest {
                 .write(to: output.appendingPathComponent("manifest.json"), options: .atomic)
         }
         print("AF comparison dataset: \(output.path)")
-        #expect(records.contains { $0["rawcull"] != nil }, "No usable AF crops; see manifest.json")
+        for record in records {
+            #expect(record["rawcull"] != nil,
+                    "\(record["file"] ?? "?"): \(record["error"] ?? "no AF crop"); see manifest.json")
+        }
     }
 }

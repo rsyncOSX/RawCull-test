@@ -214,8 +214,9 @@ struct CombinedReviewRealModelTests {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let bytes = try encoder.encode(diagnostic)
         Attachment.record(String(decoding: bytes, as: UTF8.self), named: "combined-selection-arw-probe.json")
-        let diagnosticURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("combined-selection-arw-probe-\(UUID().uuidString).json")
+        let diagnosticURL = environment["RAWCULL_COMBINED_SELECTION_OUTPUT"].map { URL(fileURLWithPath: $0) }
+            ?? FileManager.default.temporaryDirectory.appendingPathComponent("combined-selection-arw-probe-\(UUID().uuidString).json")
+        try FileManager.default.createDirectory(at: diagnosticURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try bytes.write(to: diagnosticURL, options: .atomic)
         print("Combined selection probe diagnostic: " + diagnosticURL.path)
         #expect(feature.results.count == 6)

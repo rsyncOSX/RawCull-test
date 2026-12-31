@@ -18,11 +18,13 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 from xml.sax.saxutils import unescape
 
 from MeasureBurstAgreement import by_confidence, evaluate_burst, show_table
+from ResultsFolder import new_folder
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -112,10 +114,12 @@ def run_export(request, output, clip):
     environment = dict(os.environ, TEST_RUNNER_RAWCULL_BURST_AGREEMENT_RUN='1',
                        TEST_RUNNER_RAWCULL_BURST_AGREEMENT_REQUEST=str(request),
                        TEST_RUNNER_RAWCULL_BURST_AGREEMENT_OUTPUT=str(output))
+    bundle = output.with_name('tests.xcresult')
+    shutil.rmtree(bundle, ignore_errors=True)
     command = ['xcodebuild', 'test', '-scheme', 'RawCull-test', '-destination', f'platform=macOS,arch={os.uname().machine}',
                '-onlyUsePackageVersionsFromResolvedFile', '-enableCodeCoverage', 'NO', '-parallel-testing-enabled', 'NO',
                '-configuration', 'Release', 'ENABLE_TESTABILITY=YES',
-               '-derivedDataPath', str(ROOT / 'build/ReleaseTests'),
+               '-derivedDataPath', str(ROOT / 'build/ReleaseTests'), '-resultBundlePath', str(bundle),
                '-only-testing:RawCullReleaseTests/BurstAgreementExport']
     log = output.with_name('xcodebuild.log')
     with log.open('w', encoding='utf-8') as file:
@@ -134,7 +138,7 @@ def main():
     parser.add_argument('photos', type=Path, help='folder that holds your photo folders')
     parser.add_argument('--keyword', default='web', help='DxO keyword that marks your choice (default: web)')
     parser.add_argument('--clip', type=Path, help='CLIP model folder; without it, Vision groups the bursts')
-    parser.add_argument('--output', type=Path, default=ROOT / 'build/BurstAgreement')
+    parser.add_argument('--output', type=Path, help='default: a new folder in ~/RawCullTestResults')
     parser.add_argument('--pixels', type=int, default=1024, choices=(512, 768, 1024, 1536, 2048),
                         help="preview size for sharpness scoring (default: 1024, the app's default)")
     parser.add_argument('--limit', type=int, help='only the first N folders, for a trial run')
@@ -150,6 +154,9 @@ def main():
         choices = dict(list(choices.items())[:options.limit])
     if not choices:
         sys.exit('No tagged or exported photos found.')
+    if options.reuse and not options.output:
+        sys.exit('--reuse needs --output with the folder of the earlier run.')
+    options.output = options.output or new_folder('burst-agreement')
     options.output.mkdir(parents=True, exist_ok=True)
     output = options.output.resolve() / 'rankings.json'
     if not options.reuse:
