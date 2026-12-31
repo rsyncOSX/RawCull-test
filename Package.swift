@@ -30,7 +30,7 @@ let package = Package(
         .package(url: "https://github.com/rsyncOSX/PhotoAnalysisKit.git", revision: "88c7fa67348607063d47d588b922b056195dc542"),
         .package(url: "https://github.com/rsyncOSX/RawParserKit", revision: "26df4abc2178d5c07d08f3883d84d0648f5141d3"),
         .package(url: "https://github.com/rsyncOSX/RawCullCore.git", revision: "ea8ac2fc6611949af2b55ec433456bfe502cf886"),
-        .package(url: "https://github.com/rsyncOSX/PhotoEvidenceKit.git", revision: "32910ddeccf869dcb95282d7fdd43465ba8c0f49"),
+        .package(url: "https://github.com/rsyncOSX/PhotoEvidenceKit.git", revision: "c6cdd660341ae01d30458c208e507130cd916e2c"),
     ],
     targets: [
         .target(
