@@ -151,13 +151,19 @@ def overall(statuses):
     return 'not run'
 
 
+def catalog(identity):
+    photos, files = identity['catalog_photos'], identity.get('catalog_files')
+    copies = f' ({files} files, {files - photos} of them in a second set)' if files and files > photos else ''
+    return f'{photos} different raw photos of wildlife, people and scenery{copies}'
+
+
 def quality(data):
     tests = {item['name']: item for item in data['tests']}
     bad = [item for item in data['tests'] if item['status'] in ('failed', 'not run')]
     lines = ['# RawCull quality report', '',
              'RawCull\'s core functions, tested on real raw photos with the AI models the app uses. '
              'This file is written by `make quality-report` from a test run; don\'t edit it by hand.', '',
-             *header(data), f'- **Photo catalog:** {data["identity"]["catalog_photos"]} raw photos of wildlife, people and scenery', '']
+             *header(data), f'- **Photo catalog:** {catalog(data["identity"])}', '']
     if data['set'] != 'full':
         lines += ['> This was a **minimal** run, on a small part of the catalog.', '']
     if bad or not data['complete']:

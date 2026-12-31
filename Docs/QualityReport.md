@@ -6,7 +6,7 @@ RawCull's core functions, tested on real raw photos with the AI models the app u
 - **Tests:** RawCull-test `c4401e4`
 - **Mac:** Apple M4, 16 GB memory, macOS 27.3.1, Xcode 27.3, Build version 27C47
 - **Run:** 2026-12-31 12:28, full set, 40 min 22 s
-- **Photo catalog:** 541 raw photos of wildlife, people and scenery
+- **Photo catalog:** 514 different raw photos of wildlife, people and scenery (541 files, 27 of them in a second set)
 
 ## Overview
 

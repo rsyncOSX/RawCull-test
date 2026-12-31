@@ -62,6 +62,13 @@ class PhotoTests(Folders):
         self.assertEqual([path.name for path in folder.iterdir()], ['2.ARW'])
         self.assertEqual(sorted(path.name for path in self.images.rglob('*.*')), ['1.ARW', '2.ARW'])
 
+    def test_a_photo_in_two_sets_is_counted_once(self):
+        paths = [self.photo('a/1.ARW', 'one'), self.photo('b/1.ARW', 'one'), self.photo('a/2.ARW', 'two'), self.photo('a/3.ARW', 'three')]
+        self.assertEqual(runner.different_photos(paths), 3)
+        self.assertEqual(QualityReport.catalog({'catalog_photos': 3, 'catalog_files': 4}),
+                         '3 different raw photos of wildlife, people and scenery (4 files, 1 of them in a second set)')
+        self.assertNotIn('files', QualityReport.catalog({'catalog_photos': 3, 'catalog_files': 3}))
+
     def test_changed_photo_is_copied_again(self):
         photo = self.photo('a/1.ARW', 'one')
         folder = runner.prepare(self.root / 'p', [photo])

@@ -20,6 +20,7 @@ Exit codes: 0 everything ran and nothing failed, 1 otherwise, 2 wrong usage.
 import argparse
 import csv
 import datetime as dt
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -490,6 +491,15 @@ def text(arguments, cwd=ROOT):
         return ''
 
 
+def different_photos(paths):
+    """How many different photos: some are in two sets. The size and the first megabyte tell raw files apart."""
+    seen = set()
+    for path in paths:
+        with path.open('rb') as file:
+            seen.add((path.stat().st_size, hashlib.sha256(file.read(1 << 20)).digest()))
+    return len(seen)
+
+
 def identity(context):
     """What was tested, on what. No user name, folder or host name."""
     rawcull = ROOT.parent / 'RawCull'
@@ -504,7 +514,7 @@ def identity(context):
             'macos': platform.mac_ver()[0], 'xcode': text(['xcodebuild', '-version']).replace('\n', ', '),
             'machine': text(['sysctl', '-n', 'machdep.cpu.brand_string']),
             'memory_gb': int(text(['sysctl', '-n', 'hw.memsize']) or 0) // 2 ** 30,
-            'catalog_photos': len(photos)}
+            'catalog_photos': different_photos(photos), 'catalog_files': len(photos)}
 
 
 def run_one(context, name):

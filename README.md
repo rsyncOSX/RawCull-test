@@ -142,7 +142,7 @@ numbers. With your own photos these two are *measured*, not passed.
 
 ### The photo catalog
 
-`TestImages` has 541 raw photos picked for these tests. It isn't in this repository.
+`TestImages` has 514 different raw photos picked for these tests, in 541 files: 27 are in two sets. It isn't in this repository.
 
 | Folder | Photos | Contents |
 |---|---|---|
