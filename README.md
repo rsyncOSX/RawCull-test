@@ -25,27 +25,113 @@ tests need: 80 of RawCull's 379 source files.
 The library target is named `RawCull`, so tests keep using `@testable import RawCull`.
 Package revisions are pinned to the same commits as RawCull's `Package.resolved`.
 
-## Commands
+## Running the tests
+
+You need Xcode 27 with the macOS 27 SDK, and Python 3 for the scripts. Run every command from
+the root of this repository. The first build downloads the pinned packages from GitHub.
+
+### How the tests run
+
+There are two kinds:
+
+- **Fast tests** need no photos or models. `make test` runs them with `swift test`.
+- **Opt-in tests** use real photos, the installed AI models, or both. Each one is skipped until an
+  environment variable such as `RAWCULL_QWEN_RUN=1` turns it on, so `make test` lists them as
+  skipped. That is normal.
+
+You don't set those variables yourself. Each opt-in `make` command does it, and starts only the
+tests it needs with `xcodebuild test -scheme RawCull-test`. Xcode passes on every variable that
+starts with `TEST_RUNNER_`, without the prefix: `TEST_RUNNER_RAWCULL_QWEN_RUN` reaches the test as
+`RAWCULL_QWEN_RUN`. Some commands go through a Python script in `Scripts`, which starts
+`xcodebuild` the same way and then writes a report.
+
+### Start here
+
+1. Run the fast tests:
+
+   ```bash
+   make test
+   ```
+
+2. Run the script tests:
+
+   ```bash
+   make test-scripts
+   ```
+
+3. Check that the copied code still matches RawCull. The last line should say `0 changed: in sync`:
+
+   ```bash
+   make check-drift
+   ```
+
+4. Check that the AI models are installed:
+
+   ```bash
+   make models
+   ```
+
+   Every line should start with `ok`. The models live in `~/ModelAssets/Release/Models`.
+   `make combinedinputstest` also needs `CLIP-OpenAI` there, which this check doesn't cover.
+
+5. Try the installed Qwen on one photo:
+
+   ```bash
+   make qwentest IMAGE=/path/to/photo.ARW
+   ```
+
+6. Run Combined Review on one photo, with Qwen, SAM 3 and CLIP:
+
+   ```bash
+   make combinedreviewtest IMAGE=/path/to/photo.ARW
+   ```
+
+Steps 1 to 4 are enough after a sync that changes no AI code or packages. Otherwise do all six.
+
+To run only some of the fast tests, give part of a suite or test name:
 
 ```bash
-make test
+swift test --filter EyeStateTests
 ```
 
-That's `swift test`: everything that needs no photos or models. Opt-in tests show up as skipped.
+### Photos and paths
 
-```bash
-make models
-```
+- `IMAGE` is one photo. `CATALOG`, `RELEASE_CATALOG` and `PHOTOS` are folders; the table below
+  shows which one each command takes. `RELEASE_CATALOG` is `~/Downloads` unless you set it.
+- Write `$HOME/Downloads/photo.ARW`, not `~/Downloads/photo.ARW`: zsh doesn't expand `~` after `IMAGE=`.
+  Put quotes around a path with spaces: `IMAGE="/path/my photo.ARW"`.
+- `qwentest` and `combinedreviewtest` work with photos on an external drive. They test a copy in
+  `build/QwenTest` or `build/CombinedReviewTest`, which the next run overwrites.
+- The tests never change your photos, but `releasesharpnesstest` and `releaseafcomparison` save their
+  results in the photo folder.
+- The other commands open the photos where they are, so macOS may block them on an external drive.
 
-Checks the installed bundles under `~/ModelAssets/Release/Models`.
+### Reading the result
+
+A passing `xcodebuild` run ends with `** TEST SUCCEEDED **`; a failing one ends with
+`** TEST FAILED **` and lists the failing tests above it. Results that the commands save go to the
+places named in the table and in [Docs/ReleaseTests.md](Docs/ReleaseTests.md). The `build` folder is
+ignored by git.
+
+| Problem | Cause and fix |
+|---|---|
+| `Operation not permitted` for a photo | macOS stopped the test process from opening it. Copy the photos to a folder on your Mac. |
+| `Set IMAGE to a photo file` or `Set CATALOG to a folder …` | The command needs that path. |
+| A model shows as `missing` | Install it for RawCull, or set its location (see below). |
+| An opt-in test is skipped | Start it with its `make` command instead of `make test`. |
+
+### All commands
 
 | Command | What it runs |
 |---|---|
+| `make test` | `swift test`: all fast tests |
+| `make build` | Builds the code and tests without running them |
+| `make models` | Lists the installed Qwen, SAM 3 and CLIP-DataComp bundles |
 | `make combinedinputstest` | Qwen/CLIP input-contract probes on the installed models |
 | `make releasesharpnesstest RELEASE_CATALOG=/path` | Sharpness scoring on a catalog of ARW files |
 | `make releaseafcomparison RELEASE_CATALOG=/path` | AF comparison dataset export |
-| `make qwentest IMAGE=/path/photo.ARW` | The installed Qwen answers one vision request (about 45 s) |
-| `make combinedreviewtest IMAGE=/path/photo.ARW` | Single-image Combined Review with Qwen, SAM 3 and CLIP |
+| `make qwentest IMAGE=/path/photo.ARW` | The installed Qwen answers one vision request (about 30 to 85 s) |
+| `make combinedreviewtest IMAGE=/path/photo.ARW` | Single-image Combined Review with Qwen, SAM 3 and CLIP (about 3 to 4 minutes) |
 | `make combinedselectiontest RELEASE_CATALOG=/path` | Six-ARW source probe and bounded comparison |
 | `make combined-review CATALOG=/path REVIEW_ARGS='--output /tmp/x'` | `Scripts/RunCombinedReviewSix.py`: Combined Review of every ARW in the folder |
 | `make catalog-performance CATALOG=/path PERF_ARGS='--output /tmp/x'` | `Scripts/RunCatalogPerformance.py` |
