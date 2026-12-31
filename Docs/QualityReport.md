@@ -2,13 +2,11 @@
 
 RawCull's core functions, tested on real raw photos with the AI models the app uses. This file is written by `make quality-report` from a test run; don't edit it by hand.
 
-- **RawCull:** 3.5.6 build 500 (`b1805cad`)
-- **Tests:** RawCull-test `3b9f62b with uncommitted changes`
+- **RawCull:** 3.5.6 build 500 (`5c146b08`)
+- **Tests:** RawCull-test `c4401e4`
 - **Mac:** Apple M4, 16 GB memory, macOS 27.3.1, Xcode 27.3, Build version 27C47
-- **Run:** 2026-12-31 11:21, full set, 39 min 49 s
+- **Run:** 2026-12-31 12:28, full set, 40 min 22 s
 - **Photo catalog:** 541 raw photos of wildlife, people and scenery
-
-> **1 of 16 tests failed or did not run.** See the details below.
 
 ## Overview
 
@@ -18,10 +16,10 @@ RawCull's core functions, tested on real raw photos with the AI models the app u
 | Soft-frame check | Passed | soft frames found: 25 of 25 (100%), 7 of them because no animal is in the photo; in-focus frames marked soft: 0 of 6 (0%); tagged photos used: 10 of 112 |
 | Burst grouping and ranking | Measured | 3 bursts ranked in 31 photos |
 | Eye state | Passed | 371 faces in 135 of 136 photos: 273 open, 98 closed, 0 unknown; Qwen answered for 371<br>closed faces caught: 3 of 6 (50%); open faces called closed: 0 of 8 (0%); labeled photos used: 6 of 41 |
-| Combined Review | **Failed** | 3 statements in the report, 7 observations<br>6 reports for 6 photos; 1 read from raw data, the others from the camera's embedded preview<br>6 reports for 6 photos; 125 of 126 analysis steps completed |
+| Combined Review | Passed | 3 statements in the report, 7 observations<br>6 reports for 6 photos; 1 read from raw data, the others from the camera's embedded preview<br>6 reports for 6 photos; 126 of 126 analysis steps completed |
 | AI models | Passed | 4 of 4 models installed<br>Qwen and both CLIP models got correct images<br>Qwen's answer: "A large, shaggy brown and white musk ox stands in a sunlit, rocky, and grassy alpine landscape." |
-| Speed and memory | Passed | 375 photos (25.2 GB), 3 repetitions. Median times: first load of the folder 4.8 s, load with saved thumbnails 1.2 s, next photo 0.321 ms, full-size preview 3.1 ms; at most 168 MB memory |
-| Code | Passed | 64 tests run; 10 that need photos or models run below instead<br>120 tests, 1 skipped<br>99 files and package pins identical, 0 changed |
+| Speed and memory | Passed | 375 photos (25.2 GB), 3 repetitions. Median times: first load of the folder 5.4 s, load with saved thumbnails 1.3 s, next photo 0.307 ms, full-size preview 3.36 ms; at most 168 MB memory |
+| Code | Passed | 68 tests run; 10 that need photos or models run below instead<br>120 tests, 1 skipped<br>100 files and package pins identical, 0 changed |
 
 *Passed* means the checks described below held. *Measured* means it ran without errors, but there is no right answer to compare with.
 
@@ -36,7 +34,7 @@ Scores how sharp each photo is, around the focus point and the subject.
 
 | Test | Result | Time |
 |---|---|---|
-| `make releasesharpnesstest` | Passed | 2 min 4 s |
+| `make releasesharpnesstest` | Passed | 2 min 21 s |
 | `make releaseafcomparison` | Passed | 10 s |
 
 ### Soft-frame check
@@ -48,7 +46,7 @@ Finds photos where the animal is out of focus, using its outline and head.
 
 | Test | Result | Time |
 |---|---|---|
-| `make soft-frames` | Passed | 2 min 59 s |
+| `make soft-frames` | Passed | 3 min 1 s |
 
 ### Burst grouping and ranking
 
@@ -70,7 +68,7 @@ Tells open eyes from closed ones, with Apple Vision and Qwen.
 
 | Test | Result | Time |
 |---|---|---|
-| `make eyestatetest` | Passed | 5 min 5 s |
+| `make eyestatetest` | Passed | 5 min 7 s |
 | `make eyestatecheck` | Passed | 0 s |
 
 ### Combined Review
@@ -82,15 +80,9 @@ Reviews photos with Qwen, SAM 3 and CLIP, and compares them.
 
 | Test | Result | Time |
 |---|---|---|
-| `make combinedreviewtest` | Passed | 3 min 55 s |
-| `make combinedselectiontest` | Passed | 2 min 58 s |
-| `make combined-review` | **Failed** | 18 min 51 s |
-
-`combined-review`: Expectation failed: run.work.allSatisfy { $0.state == .completed }
-
-`combined-review`: "selected ARWs complete full model review with criterion coverage" was recorded as failed
-
-`combined-review`: the command ended with exit code 65; see output.log
+| `make combinedreviewtest` | Passed | 3 min 59 s |
+| `make combinedselectiontest` | Passed | 3 min 2 s |
+| `make combined-review` | Passed | 18 min 24 s |
 
 ### AI models
 
@@ -102,8 +94,8 @@ The installed Qwen, SAM 3 and CLIP models.
 | Test | Result | Time |
 |---|---|---|
 | `make models` | Passed | 0 s |
-| `make combinedinputstest` | Passed | 2 min 15 s |
-| `make qwentest` | Passed | 33 s |
+| `make combinedinputstest` | Passed | 2 min 20 s |
+| `make qwentest` | Passed | 34 s |
 
 ### Speed and memory
 
@@ -114,7 +106,7 @@ Opens a folder, browses, zooms and cancels, with real raw files.
 
 | Test | Result | Time |
 |---|---|---|
-| `make catalog-performance` | Passed | 42 s |
+| `make catalog-performance` | Passed | 1 min 6 s |
 
 ### Code
 
@@ -125,7 +117,7 @@ The parts that need no photos or models.
 
 | Test | Result | Time |
 |---|---|---|
-| `make test` | Passed | 4 s |
+| `make test` | Passed | 5 s |
 | `make test-scripts` | Passed | 0 s |
 | `make check-drift` | Passed | 0 s |
 
