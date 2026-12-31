@@ -106,6 +106,97 @@ swift test --filter EyeStateTests
   results in the photo folder.
 - The other commands open the photos where they are, so macOS may block them on an external drive.
 
+### Run the tests on the test image catalog
+
+`TestImages` is a set of 541 photos picked for these tests. It is not in this repository; the
+original is on the external drive, in `/Volumes/MacMini4/TestImages`. `contents.csv` there lists
+where each photo came from and why it was picked.
+
+| Folder | Photos | Contents |
+|---|---|---|
+| `1_MixedSix` | 6 | One each: large animal, small distant bird, herd, cluttered background, portrait orientation, out of focus |
+| `2_Wildlife` | 375 | 27 complete bursts, sharp and soft frames mixed |
+| `3_People` | 136 | Open and closed eyes, sunglasses, profiles; ARW, CR2 and RAF |
+| `4_Sharpness` | 24 | Three frames from each of eight bursts, also in `2_Wildlife` |
+
+**1. Copy the catalog to your Mac.** Most tests open the photos where they are, and macOS may block
+that on an external drive. The whole set needs about 27 GB:
+
+```bash
+cp -Rn /Volumes/MacMini4/TestImages "$HOME/"
+```
+
+**2. Run the tests you need.** They don't depend on each other.
+
+One photo, with Qwen and then with Qwen, SAM 3 and CLIP:
+
+```bash
+make qwentest IMAGE="$HOME/TestImages/1_MixedSix/_DSC7656.ARW"
+```
+
+```bash
+make combinedreviewtest IMAGE="$HOME/TestImages/1_MixedSix/_DSC7656.ARW"
+```
+
+The mixed six. `combinedselectiontest` needs exactly six ARW files in the folder, so don't add any.
+`combined-review` takes about 3 to 4 minutes per photo:
+
+```bash
+make combinedselectiontest RELEASE_CATALOG="$HOME/TestImages/1_MixedSix"
+```
+
+```bash
+make combined-review CATALOG="$HOME/TestImages/1_MixedSix"
+```
+
+Eye state. The report and labeling sheet go to `/tmp/rawcull-eye-state`:
+
+```bash
+make eyestatetest RELEASE_CATALOG="$HOME/TestImages/3_People"
+```
+
+Sharpness. Both save their results in `4_Sharpness`:
+
+```bash
+make releasesharpnesstest RELEASE_CATALOG="$HOME/TestImages/4_Sharpness"
+```
+
+```bash
+make releaseafcomparison RELEASE_CATALOG="$HOME/TestImages/4_Sharpness"
+```
+
+Performance. The run prints its output folder when it starts and ends. To choose it yourself, add
+`PERF_ARGS='--output /tmp/name'` with a folder that doesn't exist yet:
+
+```bash
+make catalog-performance CATALOG="$HOME/TestImages/2_Wildlife"
+```
+
+**3. Soft frames need your marks first.** No photo in the catalog is rejected yet:
+
+1. Open `$HOME/TestImages/2_Wildlife` in RawCull.
+2. Before burst analysis, press **X** on every soft frame.
+3. Choose **File → Export Ratings to XMP…**. The marks are saved beside the photos, so mark the same
+   copy that you test.
+4. Run the normal measurement, then RawCull's own soft-frame check:
+
+   ```bash
+   make soft-frames CATALOG="$HOME/TestImages/2_Wildlife"
+   ```
+
+   ```bash
+   make soft-frames CATALOG="$HOME/TestImages/2_Wildlife" SOFT_ARGS=--outline
+   ```
+
+[Docs/BurstMeasurements.md](Docs/BurstMeasurements.md) explains how to judge the frames and read the
+result.
+
+**Not covered by the catalog:**
+
+- `burst-agreement` needs an archive with your DxO keywords or exports.
+- `eyestatecheck` needs the original photos behind the saved labels.
+- `make test`, `make test-scripts` and `make combinedinputstest` need no photos.
+
 ### Reading the result
 
 A passing `xcodebuild` run ends with `** TEST SUCCEEDED **`; a failing one ends with
